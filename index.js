@@ -107,10 +107,15 @@ function inject(c=ctx()){
     // IN_CHAT (1), depth 12, SYSTEM (0); scan for world-info keywords.
     c.setExtensionPrompt(KEY,text?'【剧情记忆档案：仅作既往事实参考，最新原文优先。不得将角色推测视作事实或用户授权。】\n'+text:'',1,Math.min(settings().keep,Math.max(0,c.chat.filter(m=>!m.is_system).length)),true,0);
 }
+function protectedStatus(p){
+    if(!p.protectedFloors?.length)return '';
+    const list=p.protectedFloors.slice(0,8).map(x=>'#'+x.i+' '+x.reason).join('、');
+    return '\n另保留 '+p.protectedFloors.length+' 个旧楼层（'+list+(p.protectedFloors.length>8?' 等':'')+'），不阻塞其他楼层归档。';
+}
 function refresh(){
     if(!$id('status'))return;
     const c=ctx(),s=state(c),cfg=settings(),p=planBatch(c.chat,cfg);
-    $id('status').textContent=(c.chatId?`已归档 ${s.batches.reduce((n,b)=>n+b.refs.length,0)} 楼 · ${s.batches.length} 批 · 待归档 ${p.oldCount} 楼 · 摘要 ${renderArchive(s).length} 字符`:'请先打开一个聊天，再进行归档。模型设置仍可使用。')+(c.chatId?`\n距上次整理：${Math.min(10,countRounds(c.chat,s.roundStart??0))}/10 轮`:'')+(status?'\n'+status:'');
+    $id('status').textContent=(c.chatId?`已归档 ${s.batches.reduce((n,b)=>n+b.refs.length,0)} 楼 · ${s.batches.length} 批 · 待归档 ${p.oldCount} 楼 · 摘要 ${renderArchive(s).length} 字符`:'请先打开一个聊天，再进行归档。模型设置仍可使用。')+(c.chatId?`\n距上次整理：${Math.min(10,countRounds(c.chat,s.roundStart??0))}/10 轮`:'')+(c.chatId?protectedStatus(p):'')+(status?'\n'+status:'');
     $id('auto').checked=s.auto===true;
     $id('preview').value=renderArchive(s);
     // Model and batch settings are global; archive operations require a loaded chat.
@@ -177,7 +182,7 @@ async function run(all=false,automatic=false){
             if(!await summarizeOne(c))break;
             count++;
         }while(all&&!stop&&current(c));
-        if(current(c)&&!stop&&!active()&&planBatch(c.chat,settings()).oldCount===0){const s=state(c);s.roundStart=c.chat.length;s.pendingSweep=false;await save(c);}
+        if(current(c)&&!stop&&!active()&&planBatch(c.chat,settings()).oldCount===0){const s=state(c);s.roundStart=c.chat.length;s.pendingSweep=false;await save(c);const p=planBatch(c.chat,settings());if(p.protectedFloors.length)setStatus('可处理的旧楼层已整理完毕；例外楼层保留原文。');}
         if(current(c)&&count)toast('success',`完成 ${count} 批归档，原始楼层未删除。`);
         else if(current(c)&&!count&&status==='开始检查待归档楼层…'){
             setStatus(planBatch(c.chat,settings()).oldCount?'归档未开始：聊天或生成状态发生变化，请重试。':'没有待归档楼层，最近10楼已保留。');
@@ -251,7 +256,7 @@ function bind(){
           <div class="lm-sub-body"><div class="lm-actions"><button type="button" id="lm_undo" class="menu_button">撤销上一批</button><button type="button" id="lm_restore" class="menu_button">恢复全部</button></div><small class="lm-hint">仅隐藏原文，不删除。卸载前请恢复全部。</small></div>
         </details>
       </div>
-      <small class="lm-version">LiteMemory · v0.2.7</small>
+      <small class="lm-version">LiteMemory · v0.2.8</small>
     </div>
   </div>
 </div>`;

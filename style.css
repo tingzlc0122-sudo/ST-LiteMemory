@@ -112,3 +112,6 @@
     #lm-layout .lm-card { padding:8px !important; }
     #lm-layout .lm-more { padding:0 8px !important; }
 }
+
+#lm-layout .lm-floor-sub { border-top:1px solid var(--lm-line) !important; border-bottom:1px solid var(--lm-line) !important; }
+#lm-layout .lm-floor-details { white-space:pre-wrap !important; overflow-wrap:anywhere !important; margin:0 !important; padding:0 !important; font-size:.88em !important; line-height:1.55 !important; }

@@ -82,3 +82,14 @@ assert.equal(stat.hidden.length,25);assert.equal(stat.owned.length,24);assert.de
 statChat[0].is_system=false;
 assert.equal(floorStats(statChat,planBatch(statChat,DEFAULTS)).owned.length,23);
 console.log('楼层统计测试：原生隐藏、归档标记、编号范围、最近10楼。');
+
+const coveredRows=[39,40,41,49].map(i=>({i}));
+const coveredResponse={...JSON.parse(response),covered:[39,40,41,49]};
+for(const ids of [[39,40,41,49],[49,41,40,39],['39','40','41','49']]){
+    assert(parseSummary(JSON.stringify({...coveredResponse,covered:ids}),coveredRows).events.length);
+}
+for(const ids of [[49],[39,40,41,41],[39,40,41,50],null,'39-49',[39,40,41,49,50]]){
+    assert.throws(()=>parseSummary(JSON.stringify({...coveredResponse,covered:ids}),coveredRows),e=>e.code==='LM_COVERAGE');
+}
+assert.throws(()=>parseSummary(JSON.stringify({...coveredResponse,complete:false}),coveredRows));
+console.log('覆盖校验：允许等价编号顺序和数字字符串；拒绝缺漏、重复及额外楼层。');

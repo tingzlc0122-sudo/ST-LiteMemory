@@ -251,7 +251,7 @@ function bind(){
           <div class="lm-sub-body"><div class="lm-actions"><button type="button" id="lm_undo" class="menu_button">撤销上一批</button><button type="button" id="lm_restore" class="menu_button">恢复全部</button></div><small class="lm-hint">仅隐藏原文，不删除。卸载前请恢复全部。</small></div>
         </details>
       </div>
-      <small class="lm-version">LiteMemory · v0.2.6</small>
+      <small class="lm-version">LiteMemory · v0.2.7</small>
     </div>
   </div>
 </div>`;

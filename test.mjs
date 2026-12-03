@@ -17,7 +17,7 @@ chat[3].mes+='改动';assert(!validateArchive(chat,state));chat[3].mes=chat[3].m
 chat[1].is_system=false;assert(!validateArchive(chat,state));chat[1].is_system=true;
 const manuallyHidden=chat[20];manuallyHidden.is_system=true;assert.equal(planBatch(chat,DEFAULTS).rows[0].i,21);
 const tooBig=[{...m(0),mes:'a'.repeat(26000)},...Array.from({length:13},(_,i)=>m(i+1))];assert(planBatch(tooBig,DEFAULTS).blocked);
-const attachment=[{...m(0),extra:{files:[{}]}},...Array.from({length:13},(_,i)=>m(i+1))];assert(planBatch(attachment,DEFAULTS).blocked);
+const attachment=[{...m(0),extra:{files:[{}]}},...Array.from({length:13},(_,i)=>m(i+1))];assert.equal(planBatch(attachment,DEFAULTS).protectedFloors[0].i,0);assert.equal(planBatch(attachment,DEFAULTS).rows[0].i,1);
 assert.equal(planBatch(Array.from({length:10},(_,i)=>m(i)),DEFAULTS).rows.length,0);
 console.log('核心逻辑测试通过：正文清理、分批、保留近期、覆盖校验、截断拒绝、旧消息修改识别、已有隐藏保护、超限及附件保护。');
 
@@ -50,3 +50,21 @@ structured.covered=b.refs.map(r=>r.i);
 structured.complete=false;
 assert.throws(()=>parseSummary(JSON.stringify(structured),b.refs));
 console.log('格式兼容测试：字符串、对象、对象数组；缺失、空白、覆盖错误仍拒绝。');
+
+const gapChat=Array.from({length:35},(_,i)=>m(i));
+gapChat[0].mes='';gapChat[1].extra.files=[{}];gapChat[3].mes='<cot>日志</cot>';
+let gapPlan=planBatch(gapChat,DEFAULTS);
+assert.deepEqual(gapPlan.protectedFloors.map(x=>x.i),[0,1,3]);
+assert.equal(gapPlan.oldCount,22);
+assert(gapPlan.rows.every(r=>r.i<25));
+while(gapPlan.rows.length){
+    for(const r of gapPlan.rows){gapChat[r.i].is_system=true;gapChat[r.i].extra[KEY]='gap';}
+    gapPlan=planBatch(gapChat,DEFAULTS);
+}
+assert.equal(gapPlan.oldCount,0);
+assert.equal(gapPlan.protectedFloors.length,3);
+assert.equal(gapChat.filter(x=>!x.is_system).length,13);
+gapChat[1].extra.files=[];
+assert(planBatch(gapChat,DEFAULTS).protectedFloors.some(x=>x.i===1&&x.reason.includes('先前跳过')));
+assert(!autoDue(gapChat,{pendingSweep:true},DEFAULTS));
+console.log('例外楼层跳过测试：空消息、附件、清理后无正文、归档顺序、最近10楼保护及自动停止。');

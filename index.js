@@ -92,6 +92,8 @@ async function requestSummary(c,cfg,input){
 }
 const $id=id=>document.getElementById('lm_'+id);
 let busy=false, stop=false, epoch=0, timer, status='';
+// Session-local smaller retry batch, only used after a user restarts a failed job.
+let coverageRetry=null;
 const toast=(kind,s)=>globalThis.toastr?.[kind]?.(s,'轻量剧情记忆');
 // Use the live native generation state, not a latched GENERATION_STARTED event.
 const active=()=>document.body?.dataset.generating==='true';
@@ -152,14 +154,24 @@ async function summarizeOne(c){
     if(!current(c)||active()||stop)return false;
     const s=state(c),cfg=settings(),p=planBatch(c.chat,cfg);
     if(!p.rows.length){if(p.blocked)throw new Error(p.blocked);return false;}
-    const rows=p.rows, requestEpoch=epoch;
+    const retryLimit=coverageRetry?.metadata===c.chatMetadata?coverageRetry.limit:p.rows.length;
+    const rows=p.rows.slice(0,retryLimit), requestEpoch=epoch;
     const oldScene=s.batches.at(-1)?.summary?.scene??[];
-    const input=JSON.stringify({previous_scene_for_reference:oldScene,messages:rows.map(({i,name,role,text})=>({floor:i,name,role,text}))});
+    const expected=rows.map(r=>r.i);
+    const input=JSON.stringify({expected_covered:expected,previous_scene_for_reference:oldScene,messages:rows.map(({i,name,role,text})=>({floor:i,name,role,text})),final_check:{covered_must_equal:expected,complete:true}});
     setStatus(`正在整理第 ${rows[0].i}–${rows.at(-1).i} 楼（${rows.length} 楼）…`);
     const raw=await requestSummary(c,cfg,input);
     if(!current(c)||epoch!==requestEpoch||active()||stop){setStatus('聊天或生成状态发生变化，本批未隐藏。');return false;}
     if(!validateArchive(c.chat,s)||rows.some(r=>!c.chat[r.i]||c.chat[r.i].is_system||fingerprint(c.chat[r.i])!==r.hash))throw new Error('生成期间历史发生变化，本批未隐藏。');
-    const summary=parseSummary(raw,rows);
+    let summary;
+    try{summary=parseSummary(raw,rows);}catch(e){
+        if(e.code==='LM_COVERAGE'&&rows.length>1){
+            const limit=Math.max(1,Math.floor(rows.length/2));
+            coverageRetry={metadata:c.chatMetadata,limit};
+            e.message+=' 下次点击整理将最多处理 '+limit+' 楼，不自动重试。';
+        }
+        throw e;
+    }
     const b={id:`${Date.now()}_${Math.random().toString(36).slice(2)}`,refs:rows.map(({i,hash})=>({i,hash})),summary};
     if(renderBatch(b).length>=rows.reduce((n,r)=>n+String(c.chat[r.i].mes??'').length,0))throw new Error('本批摘要未比原文短，未隐藏；可增加每批楼层或检查摘要。');
     // Save summary and the hide markers together in the same chat file.
@@ -190,7 +202,7 @@ async function run(all=false,automatic=false){
             if(!await summarizeOne(c))break;
             count++;
         }while(all&&!stop&&current(c));
-        if(current(c)&&!stop&&!active()&&planBatch(c.chat,settings()).oldCount===0){const s=state(c);s.roundStart=c.chat.length;s.pendingSweep=false;await save(c);const p=planBatch(c.chat,settings());if(p.protectedFloors.length)setStatus('可处理的旧楼层已整理完毕；例外楼层保留原文。');}
+        if(current(c)&&!stop&&!active()&&planBatch(c.chat,settings()).oldCount===0){const s=state(c);s.roundStart=c.chat.length;s.pendingSweep=false;coverageRetry=null;await save(c);const p=planBatch(c.chat,settings());if(p.protectedFloors.length)setStatus('可处理的旧楼层已整理完毕；例外楼层保留原文。');}
         if(current(c)&&count)toast('success',`完成 ${count} 批归档，原始楼层未删除。`);
         else if(current(c)&&!count&&status==='开始检查待归档楼层…'){
             setStatus(planBatch(c.chat,settings()).oldCount?'归档未开始：聊天或生成状态发生变化，请重试。':'没有待归档楼层，最近10楼已保留。');
@@ -265,7 +277,7 @@ function bind(){
           <div class="lm-sub-body"><div class="lm-actions"><button type="button" id="lm_undo" class="menu_button">撤销上一批</button><button type="button" id="lm_restore" class="menu_button">恢复全部</button></div><small class="lm-hint">仅隐藏原文，不删除。卸载前请恢复全部。</small></div>
         </details>
       </div>
-      <small class="lm-version">LiteMemory · v0.2.9</small>
+      <small class="lm-version">LiteMemory · v0.2.10</small>
     </div>
   </div>
 </div>`;

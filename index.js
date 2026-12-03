@@ -89,9 +89,15 @@ async function requestSummary(c,cfg,input){
     return res.content;
 }
 const $id=id=>document.getElementById('lm_'+id);
-let busy=false, generating=false, stop=false, epoch=0, timer, status='';
+let busy=false, stop=false, epoch=0, timer, status='';
 const toast=(kind,s)=>globalThis.toastr?.[kind]?.(s,'轻量剧情记忆');
-const active=()=>generating||document.body?.dataset.generating==='true';
+// Use the live native generation state, not a latched GENERATION_STARTED event.
+const active=()=>document.body?.dataset.generating==='true';
+const errorMessage=e=>{
+    const outer=String(e?.message??e);
+    const inner=e?.cause?.message;
+    return inner&&inner!==outer?outer+'：'+String(inner):outer;
+};
 function setStatus(s){status=s;refresh();}
 function syncDom(c,i){document.querySelector(`.mes[mesid="${i}"]`)?.setAttribute('is_system',String(!!c.chat[i]?.is_system));}
 function inject(c=ctx()){
@@ -150,8 +156,15 @@ async function summarizeOne(c){
     setStatus(`本批已归档 ${rows.length} 楼。`);return true;
 }
 async function run(all=false,automatic=false){
-    const c=ctx();if(busy||active()||!c.chatId)return;
-    busy=true;stop=false;refresh();
+    const c=ctx();
+    if(busy){if(!automatic)toast('info','已有归档任务正在运行。');return;}
+    if(!c.chatId){setStatus('请先打开一个聊天。');return;}
+    if(active()){
+        if(!automatic){setStatus('正文正在生成，请完成或停止正文生成后再整理。');toast('info','正文正在生成，暂不能整理。');}
+        else schedule();
+        return;
+    }
+    busy=true;stop=false;setStatus('开始检查待归档楼层…');
     try{
         let count=0;
         if(all){state(c).pendingSweep=true;await save(c);}
@@ -162,15 +175,20 @@ async function run(all=false,automatic=false){
         }while(all&&!stop&&current(c));
         if(current(c)&&!stop&&!active()&&planBatch(c.chat,settings()).oldCount===0){const s=state(c);s.roundStart=c.chat.length;s.pendingSweep=false;await save(c);}
         if(current(c)&&count)toast('success',`完成 ${count} 批归档，原始楼层未删除。`);
+        else if(current(c)&&!count&&status==='开始检查待归档楼层…'){
+            setStatus(planBatch(c.chat,settings()).oldCount?'归档未开始：聊天或生成状态发生变化，请重试。':'没有待归档楼层，最近10楼已保留。');
+        }
     }catch(e){
-        if(current(c)){state(c).auto=false;await save(c).catch(()=>{});setStatus(String(e.message??e));}
-        toast('warning',String(e.message??e));
+        const message=errorMessage(e);
+        if(current(c)){state(c).auto=false;setStatus('归档失败：'+message);await save(c).catch(()=>{});}
+        toast('warning',message);
     }finally{busy=false;refresh();}
 }
 function schedule(){clearTimeout(timer);timer=setTimeout(()=>{
-    const c=ctx();if(busy||active()||!c.chatId||!state(c).auto)return;
-    const p=planBatch(c.chat,settings());
-    if(autoDue(c.chat,state(c),settings()))void run(true,true);
+    const c=ctx();if(busy||!c.chatId||!state(c).auto)return;
+    if(!autoDue(c.chat,state(c),settings()))return;
+    if(active()){schedule();return;}
+    void run(true,true);
 },1800);}
 async function undo(){
     const c=ctx();if(busy||active()||!c.chatId)return;
@@ -249,7 +267,7 @@ function bind(){
     $id('modelList').onchange=()=>{cfg.summaryModel=$id('modelList').value;$id('summaryModel').value=cfg.summaryModel;ctx().saveSettingsDebounced();};
     syncModelOptions();
     $id('auto').onchange=async()=>{const c=ctx(),s=state(c);s.auto=$id('auto').checked;if(s.auto){s.roundStart=c.chat.length;s.pendingSweep=planBatch(c.chat,cfg).oldCount>0;}await save(c);refresh();if(s.auto)schedule();};
-    $id('one').onclick=()=>void run();
+    $id('one').onclick=()=>void run().catch(e=>{setStatus('归档失败：'+errorMessage(e));toast('warning',errorMessage(e));});
     $id('all').onclick=()=>{if(confirm('分批整理所有可归档旧楼层？将产生多次主 API 调用，保留最近原文。'))void run(true);};
     $id('stop').onclick=()=>{stop=true;setStatus('已请求停止；当前 API 请求返回后将丢弃未提交的摘要。');};
     $id('undo').onclick=()=>void undo().catch(e=>toast('error',String(e)));
@@ -262,10 +280,10 @@ function init(){
     if(!c.generateRaw||!c.setExtensionPrompt||!c.saveChat||!ev){toast('error','当前酒馆版本缺少所需扩展接口。');return;}
     const on=(k,fn)=>{if(ev[k])c.eventSource.on(ev[k],fn);};
     on('GENERATION_AFTER_COMMANDS',async()=>{const c=ctx();try{await check(c);if(current(c))inject(c);}catch(e){toast('error',String(e));}});
-    on('GENERATION_STARTED',()=>{generating=true;epoch++;});
-    on('GENERATION_ENDED',()=>{generating=false;refresh();schedule();});
-    on('GENERATION_STOPPED',()=>{generating=false;epoch++;});
-    on('CHAT_CHANGED',()=>{epoch++;clearTimeout(timer);generating=false;status='';bind();if($id('notes'))$id('notes').value=state().notes??'';void check().then(()=>{inject();refresh();schedule();}).catch(e=>toast('error',String(e)));});
+    on('GENERATION_STARTED',(_type,_options,dryRun)=>{if(!dryRun)epoch++;});
+    on('GENERATION_ENDED',()=>{refresh();schedule();});
+    on('GENERATION_STOPPED',()=>{epoch++;schedule();});
+    on('CHAT_CHANGED',()=>{epoch++;clearTimeout(timer);status='';bind();if($id('notes'))$id('notes').value=state().notes??'';void check().then(()=>{inject();refresh();schedule();}).catch(e=>toast('error',String(e)));});
     for(const k of ['MESSAGE_EDITED','MESSAGE_DELETED','MESSAGE_SWIPED'])on(k,()=>{epoch++;if(!busy)void check().then(()=>{inject();refresh();}).catch(e=>toast('error',String(e)));});
     on('APP_READY',()=>{bind();void check().then(()=>{inject();refresh();}).catch(e=>toast('error',String(e)));});
     bind();void check().then(()=>{inject();refresh();}).catch(e=>toast('error',String(e)));

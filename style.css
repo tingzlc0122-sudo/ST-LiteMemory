@@ -1,5 +1,3 @@
-.lm-panel { border:1px solid var(--SmartThemeBorderColor, #8885); border-radius:10px; margin:8px 0; padding:10px; }
-.lm-panel summary { cursor:pointer; font-weight:600; padding:4px; }
 .lm-body { display:flex; flex-direction:column; gap:9px; padding-top:8px; }
 .lm-status { white-space:pre-wrap; font-size:.85em; margin:0; }
 .lm-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }

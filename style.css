@@ -26,3 +26,7 @@
 .lm-panel .lm-sub-body.lm-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .lm-panel .lm-hint { line-height:1.45; }
 @media(max-width:360px) { .lm-panel .lm-section,.lm-panel .lm-sub { padding:8px; } .lm-panel .lm-body { padding-inline:2px; } }
+
+.lm-panel #lm_fetchModels { gap:7px; }
+.lm-panel #lm_modelStatus { overflow-wrap:anywhere; }
+.lm-panel #lm_modelList { text-overflow:ellipsis; }

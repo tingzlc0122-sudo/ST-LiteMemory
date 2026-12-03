@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {KEY,DEFAULTS,cleanText,planBatch,parseSummary,renderArchive,validateArchive,fingerprint,countRounds,autoDue} from './core.mjs';
+import {KEY,DEFAULTS,cleanText,planBatch,parseSummary,renderArchive,validateArchive,fingerprint,countRounds,autoDue,floorRanges,floorStats} from './core.mjs';
 const m=(i)=>({name:i%2?'小林':'User',is_user:i%2===0,mes:`第${i}楼：`+'剧情文字。'.repeat(80),extra:{},is_system:false,send_date:String(i)});
 const chat=Array.from({length:70},(_,i)=>m(i));
 assert.equal(cleanText('<cot>不应保留</cot><bookmark>标题</bookmark><content><!-- draft: P1 -->正文</content><摘要>重复</摘要>'),'正文');
@@ -68,3 +68,17 @@ gapChat[1].extra.files=[];
 assert(planBatch(gapChat,DEFAULTS).protectedFloors.some(x=>x.i===1&&x.reason.includes('先前跳过')));
 assert(!autoDue(gapChat,{pendingSweep:true},DEFAULTS));
 console.log('例外楼层跳过测试：空消息、附件、清理后无正文、归档顺序、最近10楼保护及自动停止。');
+
+assert.equal(floorRanges([0,1,2,4,6,7,7]),'#0–#2、#4、#6–#7');
+assert.equal(floorRanges([]),'无');
+const statChat=Array.from({length:59},(_,i)=>m(i));
+let stat=floorStats(statChat,planBatch(statChat,DEFAULTS));
+assert.equal(stat.total,59);assert.equal(stat.last,58);assert.equal(stat.pending,49);
+assert.deepEqual(stat.recent,[49,50,51,52,53,54,55,56,57,58]);
+for(let i=0;i<24;i++){statChat[i].is_system=true;statChat[i].extra[KEY]='batch';}
+statChat[24].is_system=true;
+stat=floorStats(statChat,planBatch(statChat,DEFAULTS));
+assert.equal(stat.hidden.length,25);assert.equal(stat.owned.length,24);assert.deepEqual(stat.other,[24]);assert.equal(stat.visible.length,34);
+statChat[0].is_system=false;
+assert.equal(floorStats(statChat,planBatch(statChat,DEFAULTS)).owned.length,23);
+console.log('楼层统计测试：原生隐藏、归档标记、编号范围、最近10楼。');

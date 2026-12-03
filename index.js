@@ -1,4 +1,4 @@
-import {KEY, DEFAULTS, SYSTEM_PROMPT, planBatch, fingerprint, parseSummary, renderArchive, renderBatch, validateArchive, countRounds, autoDue} from './core.mjs';
+import {KEY, DEFAULTS, SYSTEM_PROMPT, planBatch, fingerprint, parseSummary, renderArchive, renderBatch, validateArchive, countRounds, autoDue, floorRanges, floorStats} from './core.mjs';
 const ctx=()=>globalThis.SillyTavern.getContext();
 const empty=()=>({version:1,auto:false,batches:[],notes:'',roundStart:0,pendingSweep:false});
 const settings=()=>{const c=ctx();const cfg=c.extensionSettings[KEY]??=structuredClone(DEFAULTS);if(cfg.revision!==2){cfg.keep=10;cfg.revision=2;}return cfg;};
@@ -115,7 +115,15 @@ function protectedStatus(p){
 function refresh(){
     if(!$id('status'))return;
     const c=ctx(),s=state(c),cfg=settings(),p=planBatch(c.chat,cfg);
-    $id('status').textContent=(c.chatId?`已归档 ${s.batches.reduce((n,b)=>n+b.refs.length,0)} 楼 · ${s.batches.length} 批 · 待归档 ${p.oldCount} 楼 · 摘要 ${renderArchive(s).length} 字符`:'请先打开一个聊天，再进行归档。模型设置仍可使用。')+(c.chatId?`\n距上次整理：${Math.min(10,countRounds(c.chat,s.roundStart??0))}/10 轮`:'')+(c.chatId?protectedStatus(p):'')+(status?'\n'+status:'');
+    const stats=floorStats(c.chat,p,cfg.keep);
+    $id('status').textContent=(c.chatId?`总楼层 ${stats.total} 条 · 最新 #${stats.last??'无'}\n实际隐藏 ${stats.hidden.length} 楼（本插件 ${stats.owned.length} 楼）\n可见 ${stats.visible.length} 楼 · 待归档 ${stats.pending} 楼\n已归档 ${s.batches.reduce((n,b)=>n+b.refs.length,0)} 楼 · ${s.batches.length} 批 · 摘要 ${renderArchive(s).length} 字符`:'请先打开一个聊天，再进行归档。模型设置仍可使用。')+(c.chatId?`\n距上次整理：${Math.min(10,countRounds(c.chat,s.roundStart??0))}/10 轮`:'')+(c.chatId?protectedStatus(p):'')+(status?'\n'+status:'');
+    $id('floorDetails').textContent=c.chatId?[
+        '本插件实际隐藏（'+stats.owned.length+'）：'+floorRanges(stats.owned),
+        '其他已排除 / 系统消息（'+stats.other.length+'）：'+floorRanges(stats.other),
+        '最近保留原文（'+stats.recent.length+'）：'+floorRanges(stats.recent),
+        '例外保留（'+stats.protected.length+'）：'+(stats.protected.map(x=>'#'+x.i+' '+x.reason).join('、')||'无'),
+        '编号从 #0 开始，与酒馆楼层一致。隐藏不等于删除。'
+    ].join('\n'):'打开聊天后显示实际楼层明细。';
     $id('auto').checked=s.auto===true;
     $id('preview').value=renderArchive(s);
     // Model and batch settings are global; archive operations require a loaded chat.
@@ -222,6 +230,7 @@ function bind(){
       <div class="lm-card lm-overview">
         <div class="lm-heading"><strong>剧情归档</strong><small>每10轮 · 保留10楼</small></div>
         <p id="lm_status" class="lm-status" aria-live="polite"></p>
+        <details class="lm-sub lm-floor-sub"><summary><span>隐藏楼层明细</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div class="lm-sub-body"><p id="lm_floorDetails" class="lm-floor-details"></p><button type="button" id="lm_refreshFloors" class="menu_button">刷新楼层状态</button></div></details>
         <label class="checkbox_label lm-switch" for="lm_auto"><input id="lm_auto" type="checkbox"><span>自动整理当前聊天</span></label>
         <div class="lm-actions"><button type="button" id="lm_one" class="menu_button lm-primary">整理一批</button><button type="button" id="lm_all" class="menu_button">整理全部</button><button type="button" id="lm_stop" class="menu_button lm-wide">停止整理</button></div>
       </div>
@@ -256,7 +265,7 @@ function bind(){
           <div class="lm-sub-body"><div class="lm-actions"><button type="button" id="lm_undo" class="menu_button">撤销上一批</button><button type="button" id="lm_restore" class="menu_button">恢复全部</button></div><small class="lm-hint">仅隐藏原文，不删除。卸载前请恢复全部。</small></div>
         </details>
       </div>
-      <small class="lm-version">LiteMemory · v0.2.8</small>
+      <small class="lm-version">LiteMemory · v0.2.9</small>
     </div>
   </div>
 </div>`;
@@ -273,6 +282,8 @@ function bind(){
     $id('summaryModel').onchange=()=>{cfg.summaryModel=$id('summaryModel').value.trim();syncModelOptions();modelControls();ctx().saveSettingsDebounced();};
     $id('refreshProfiles').onclick=()=>{refreshProfiles();clearModelList();};
     $id('fetchModels').onclick=()=>void fetchModels();
+    $id('refreshFloors').onclick=()=>refresh();
+    panel.querySelector('.lm-floor-sub')?.addEventListener('toggle',()=>{if(panel.querySelector('.lm-floor-sub')?.open)refresh();});
     $id('modelSearch').oninput=syncModelOptions;
     $id('modelList').onchange=()=>{cfg.summaryModel=$id('modelList').value;$id('summaryModel').value=cfg.summaryModel;ctx().saveSettingsDebounced();};
     syncModelOptions();

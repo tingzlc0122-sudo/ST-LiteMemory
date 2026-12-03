@@ -29,3 +29,24 @@ assert(autoDue(fresh.slice(0,11),{roundStart:11,pendingSweep:true},DEFAULTS));
 assert(!autoDue(fresh.slice(0,10),{pendingSweep:true},DEFAULTS));
 assert.equal(countRounds([m(0),m(1),m(3),m(2),m(4),m(5)]),2);
 console.log('10轮触发测试通过。');
+
+const structured=JSON.parse(response);
+structured.characters=[{name:'小林',identity:'医生',knowledge:['钢笔是用户赠送的'],relation:{User:'朋友'}}];
+assert.deepEqual(JSON.parse(parseSummary(JSON.stringify(structured),b.refs).characters[0]),structured.characters[0]);
+structured.characters={小林:{身份:'医生',已知:['收到钢笔']}};
+assert.deepEqual(JSON.parse(parseSummary(JSON.stringify(structured),b.refs).characters[0]),structured.characters);
+structured.characters='小林是医生';
+assert.equal(parseSummary(JSON.stringify(structured),b.refs).characters[0],'小林是医生');
+for(const bad of [null,42,' ',{},[null],['']]){
+    structured.characters=bad;
+    assert.throws(()=>parseSummary(JSON.stringify(structured),b.refs));
+}
+delete structured.characters;
+assert.throws(()=>parseSummary(JSON.stringify(structured),b.refs));
+structured.characters=[];
+structured.covered=[999];
+assert.throws(()=>parseSummary(JSON.stringify(structured),b.refs));
+structured.covered=b.refs.map(r=>r.i);
+structured.complete=false;
+assert.throws(()=>parseSummary(JSON.stringify(structured),b.refs));
+console.log('格式兼容测试：字符串、对象、对象数组；缺失、空白、覆盖错误仍拒绝。');

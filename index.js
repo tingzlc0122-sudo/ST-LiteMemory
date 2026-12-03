@@ -117,11 +117,46 @@ async function restore(){
 function bind(){
     if($id('status'))return;
     const host=document.getElementById('extensions_settings2')||document.getElementById('extensions_settings');if(!host)return;
-    const panel=document.createElement('div');panel.className='lm-panel';panel.innerHTML=`<div class="inline-drawer"><div class="inline-drawer-toggle inline-drawer-header"><b>轻量剧情记忆 · LiteMemory</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div><div class="inline-drawer-content">
-    <div class="lm-body"><p id="lm_status" class="lm-status"></p><label><input id="lm_auto" type="checkbox"> 本聊天自动整理</label>
-    <p>每完成10轮对话自动归档，始终保留最近10层原文（不是10轮）。</p><label>总结连接配置<select id="lm_profile"></select></label><label>总结模型 ID（可选，留空使用所选配置模型）<input id="lm_summaryModel" type="text" placeholder="填写该 API 支持的准确模型 ID"></label><button id="lm_refreshProfiles" class="menu_button">刷新连接配置</button><div class="lm-grid"><label>保留最近原文楼层<input id="lm_keep" type="number" min="10" max="10" readonly></label><label>每批最多楼层<input id="lm_batch" type="number" min="4" max="100"></label><label>单批正文字符上限<input id="lm_maxChars" type="number" min="4000" max="100000" step="1000"></label><label>摘要输出 Token 上限<input id="lm_responseTokens" type="number" min="1000" max="12000" step="500"></label></div>
-    <div class="lm-actions"><button id="lm_one" class="menu_button">整理一批</button><button id="lm_all" class="menu_button">整理全部旧楼层</button><button id="lm_stop" class="menu_button">停止后续整理</button><button id="lm_undo" class="menu_button">撤销上一批</button><button id="lm_restore" class="menu_button">恢复全部</button></div>
-    <label>已注入的记忆（只读）<textarea id="lm_preview" rows="9" readonly></textarea></label><label>手动补充 / 更正记忆<textarea id="lm_notes" rows="4" placeholder="可留空；例如礼物、称呼、明确决定"></textarea></label><button id="lm_saveNotes" class="menu_button">保存补充</button><small>不删除原文；摘要使用所选连接配置；不会更改正文模型。选择配置后可以填写同一 API 下的便宜模型 ID；失败不会自动改用正文模型。旧楼层一旦归档，不重复送去总结。卸载前请恢复全部。</small></div></div></div>`;
+    const panel=document.createElement('div');panel.className='lm-panel';panel.innerHTML=`<div class="inline-drawer">
+  <div class="inline-drawer-toggle inline-drawer-header"><b>轻量剧情记忆 · LiteMemory</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div>
+  <div class="inline-drawer-content">
+    <div class="lm-body">
+      <section class="lm-section lm-overview">
+        <div class="lm-heading"><strong>归档状态</strong><small>每10轮 · 保留10楼</small></div>
+        <p id="lm_status" class="lm-status" aria-live="polite"></p>
+        <label class="checkbox_label lm-switch" for="lm_auto"><input id="lm_auto" type="checkbox"><span>自动整理当前聊天</span></label>
+      </section>
+      <section class="lm-section">
+        <div class="lm-heading"><strong>总结模型</strong><button type="button" id="lm_refreshProfiles" class="menu_button lm-compact"><i class="fa-solid fa-rotate" aria-hidden="true"></i> 刷新</button></div>
+        <label class="lm-field" for="lm_profile"><span>连接配置</span><select id="lm_profile" class="text_pole"></select></label>
+        <label class="lm-field" for="lm_summaryModel"><span>模型 ID <small>选填</small></span><input id="lm_summaryModel" class="text_pole" type="text" placeholder="留空使用配置中的模型"></label>
+        <small class="lm-hint">复用已有 API，不切换正文模型。</small>
+      </section>
+      <section class="lm-section">
+        <div class="lm-heading"><strong>手动归档</strong></div>
+        <div class="lm-actions"><button type="button" id="lm_one" class="menu_button">整理一批</button><button type="button" id="lm_all" class="menu_button">整理全部</button><button type="button" id="lm_stop" class="menu_button lm-wide">停止后续整理</button></div>
+      </section>
+      <details class="lm-sub"><summary>记忆档案与补充</summary>
+        <div class="lm-sub-body">
+          <label class="lm-field" for="lm_preview"><span>已注入记忆 · 只读</span><textarea id="lm_preview" class="text_pole" rows="5" readonly></textarea></label>
+          <label class="lm-field" for="lm_notes"><span>手动补充 / 更正</span><textarea id="lm_notes" class="text_pole" rows="3" placeholder="例如礼物、称呼、明确决定"></textarea></label>
+          <button type="button" id="lm_saveNotes" class="menu_button lm-full">保存补充</button>
+        </div>
+      </details>
+      <details class="lm-sub"><summary>高级参数</summary>
+        <div class="lm-sub-body lm-grid">
+          <label class="lm-field" for="lm_keep"><span>保留原文楼层</span><input id="lm_keep" class="text_pole" type="number" min="10" max="10" readonly></label>
+          <label class="lm-field" for="lm_batch"><span>每批最多楼层</span><input id="lm_batch" class="text_pole" type="number" min="4" max="100"></label>
+          <label class="lm-field" for="lm_maxChars"><span>单批字符上限</span><input id="lm_maxChars" class="text_pole" type="number" min="4000" max="100000" step="1000"></label>
+          <label class="lm-field" for="lm_responseTokens"><span>摘要 Token 上限</span><input id="lm_responseTokens" class="text_pole" type="number" min="1000" max="12000" step="500"></label>
+        </div>
+      </details>
+      <details class="lm-sub"><summary>撤销与恢复</summary>
+        <div class="lm-sub-body"><div class="lm-actions"><button type="button" id="lm_undo" class="menu_button">撤销上一批</button><button type="button" id="lm_restore" class="menu_button">恢复全部</button></div><small class="lm-hint">仅隐藏原文，不删除。卸载前请恢复全部。</small></div>
+      </details>
+    </div>
+  </div>
+</div>`;
     host.append(panel);
     const cfg=settings();
     for(const k of Object.keys(DEFAULTS)){const el=$id(k);el.value=cfg[k];el.onchange=()=>{const n=Number(el.value);cfg[k]=Math.min(Number(el.max),Math.max(Number(el.min),Number.isFinite(n)?Math.round(n):DEFAULTS[k]));el.value=cfg[k];ctx().saveSettingsDebounced();inject();refresh();};}

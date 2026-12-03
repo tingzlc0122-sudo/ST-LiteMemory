@@ -2,7 +2,7 @@ import {KEY, DEFAULTS, SYSTEM_PROMPT, planBatch, fingerprint, parseSummary, rend
 const ctx=()=>globalThis.SillyTavern.getContext();
 const empty=()=>({version:1,auto:false,batches:[],notes:'',roundStart:0,pendingSweep:false});
 const settings=()=>{const c=ctx();const cfg=c.extensionSettings[KEY]??=structuredClone(DEFAULTS);if(cfg.revision!==2){cfg.keep=10;cfg.revision=2;}return cfg;};
-const state=(c=ctx())=>c.chatMetadata[KEY]??=empty();
+const state=(c=ctx())=>c.chatId?(c.chatMetadata[KEY]??=empty()):empty();
 const current=(c)=>{const d=ctx();return !!c.chatId&&c.chatId===d.chatId&&c.chatMetadata===d.chatMetadata;};
 const service=c=>c.ConnectionManagerRequestService;
 function profiles(c=ctx()) {try{return service(c)?.getSupportedProfiles()?.filter(p=>c.CONNECT_API_MAP?.[p.api]?.selected==='openai')??[];}catch{return [];}}
@@ -20,9 +20,11 @@ function syncModelOptions(){
     el.value=selected;
 }
 function modelControls(){
-    const disabled=busy||!ctx().chatId||!settings().profileId||settings().profileId==='__current__';
+    const cfg=settings();
+    const disabled=busy||!cfg.profileId||cfg.profileId==='__current__';
     $id('fetchModels').disabled=disabled||!!modelFetchController;
-    for(const k of ['modelSearch','modelList'])$id(k).disabled=disabled||!fetchedModels.length;
+    $id('modelSearch').disabled=disabled||!fetchedModels.length;
+    $id('modelList').disabled=disabled||(!fetchedModels.length&&!cfg.summaryModel);
 }
 function clearModelList(message='点击拉取模型，获取此连接的可用模型。'){
     modelFetchSequence++;modelFetchController?.abort();modelFetchController=null;
@@ -108,10 +110,12 @@ function inject(c=ctx()){
 function refresh(){
     if(!$id('status'))return;
     const c=ctx(),s=state(c),cfg=settings(),p=planBatch(c.chat,cfg);
-    $id('status').textContent=(c.chatId?`已归档 ${s.batches.reduce((n,b)=>n+b.refs.length,0)} 楼 · ${s.batches.length} 批 · 待归档 ${p.oldCount} 楼 · 摘要 ${renderArchive(s).length} 字符`:'请先打开一个聊天')+`\n距上次整理：${Math.min(10,countRounds(c.chat,s.roundStart??0))}/10 轮`+(status?'\n'+status:'');
+    $id('status').textContent=(c.chatId?`已归档 ${s.batches.reduce((n,b)=>n+b.refs.length,0)} 楼 · ${s.batches.length} 批 · 待归档 ${p.oldCount} 楼 · 摘要 ${renderArchive(s).length} 字符`:'请先打开一个聊天，再进行归档。模型设置仍可使用。')+(c.chatId?`\n距上次整理：${Math.min(10,countRounds(c.chat,s.roundStart??0))}/10 轮`:'')+(status?'\n'+status:'');
     $id('auto').checked=s.auto===true;
     $id('preview').value=renderArchive(s);
-    for(const k of ['one','all','undo','restore','saveNotes','auto','keep','batch','maxChars','responseTokens','profile','summaryModel','refreshProfiles'])$id(k).disabled=busy||!c.chatId;
+    // Model and batch settings are global; archive operations require a loaded chat.
+    for(const k of ['one','all','undo','restore','saveNotes','auto','notes'])$id(k).disabled=busy||!c.chatId;
+    for(const k of ['keep','batch','maxChars','responseTokens','profile','summaryModel','refreshProfiles'])$id(k).disabled=busy;
     $id('stop').disabled=!busy;
     modelControls();
 }
@@ -247,7 +251,7 @@ function bind(){
           <div class="lm-sub-body"><div class="lm-actions"><button type="button" id="lm_undo" class="menu_button">撤销上一批</button><button type="button" id="lm_restore" class="menu_button">恢复全部</button></div><small class="lm-hint">仅隐藏原文，不删除。卸载前请恢复全部。</small></div>
         </details>
       </div>
-      <small class="lm-version">LiteMemory · v0.2.5</small>
+      <small class="lm-version">LiteMemory · v0.2.6</small>
     </div>
   </div>
 </div>`;
@@ -258,10 +262,10 @@ function bind(){
     $id('profile').onchange=()=>{
         const next=$id('profile').value;
         if(next!==cfg.profileId){cfg.profileId=next;cfg.summaryModel='';$id('summaryModel').value='';clearModelList();}
-        ctx().saveSettingsDebounced();
+        ctx().saveSettingsDebounced();modelControls();
     };
     $id('summaryModel').value=cfg.summaryModel??'';
-    $id('summaryModel').onchange=()=>{cfg.summaryModel=$id('summaryModel').value.trim();syncModelOptions();ctx().saveSettingsDebounced();};
+    $id('summaryModel').onchange=()=>{cfg.summaryModel=$id('summaryModel').value.trim();syncModelOptions();modelControls();ctx().saveSettingsDebounced();};
     $id('refreshProfiles').onclick=()=>{refreshProfiles();clearModelList();};
     $id('fetchModels').onclick=()=>void fetchModels();
     $id('modelSearch').oninput=syncModelOptions;
@@ -274,7 +278,9 @@ function bind(){
     $id('undo').onclick=()=>void undo().catch(e=>toast('error',String(e)));
     $id('restore').onclick=()=>void restore().catch(e=>toast('error',String(e)));
     $id('saveNotes').onclick=async()=>{const c=ctx();state(c).notes=$id('notes').value;inject(c);await save(c);setStatus('补充记忆已保存。');};
-    $id('notes').value=state().notes??'';refresh();
+    $id('notes').value=state().notes??'';
+    panel.querySelector('.inline-drawer-toggle')?.addEventListener('click',()=>refresh());
+    refresh();
 }
 function init(){
     const c=ctx(),ev=c.eventTypes??c.event_types;
@@ -284,7 +290,7 @@ function init(){
     on('GENERATION_STARTED',(_type,_options,dryRun)=>{if(!dryRun)epoch++;});
     on('GENERATION_ENDED',()=>{refresh();schedule();});
     on('GENERATION_STOPPED',()=>{epoch++;schedule();});
-    on('CHAT_CHANGED',()=>{epoch++;clearTimeout(timer);status='';bind();if($id('notes'))$id('notes').value=state().notes??'';void check().then(()=>{inject();refresh();schedule();}).catch(e=>toast('error',String(e)));});
+    on('CHAT_CHANGED',()=>{epoch++;clearTimeout(timer);status='';bind();if($id('notes'))$id('notes').value=state().notes??'';refresh();void check().then(()=>{inject();refresh();schedule();}).catch(e=>{refresh();toast('error',String(e));});});
     for(const k of ['MESSAGE_EDITED','MESSAGE_DELETED','MESSAGE_SWIPED'])on(k,()=>{epoch++;if(!busy)void check().then(()=>{inject();refresh();}).catch(e=>toast('error',String(e)));});
     on('APP_READY',()=>{bind();void check().then(()=>{inject();refresh();}).catch(e=>toast('error',String(e)));});
     bind();void check().then(()=>{inject();refresh();}).catch(e=>toast('error',String(e)));

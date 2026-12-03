@@ -209,44 +209,45 @@ function bind(){
     const panel=document.createElement('div');panel.className='lm-panel';panel.innerHTML=`<div class="inline-drawer">
   <div class="inline-drawer-toggle inline-drawer-header"><b>轻量剧情记忆 · LiteMemory</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div>
   <div class="inline-drawer-content">
-    <div class="lm-body">
-      <section class="lm-section lm-overview">
-        <div class="lm-heading"><strong>归档状态</strong><small>每10轮 · 保留10楼</small></div>
+    <div id="lm-layout" class="lm-body">
+      <div class="lm-card lm-overview">
+        <div class="lm-heading"><strong>剧情归档</strong><small>每10轮 · 保留10楼</small></div>
         <p id="lm_status" class="lm-status" aria-live="polite"></p>
         <label class="checkbox_label lm-switch" for="lm_auto"><input id="lm_auto" type="checkbox"><span>自动整理当前聊天</span></label>
-      </section>
-      <section class="lm-section">
-        <div class="lm-heading"><strong>总结模型</strong><button type="button" id="lm_refreshProfiles" class="menu_button lm-compact"><i class="fa-solid fa-rotate" aria-hidden="true"></i> 刷新</button></div>
+        <div class="lm-actions"><button type="button" id="lm_one" class="menu_button lm-primary">整理一批</button><button type="button" id="lm_all" class="menu_button">整理全部</button><button type="button" id="lm_stop" class="menu_button lm-wide">停止整理</button></div>
+      </div>
+      <div class="lm-card">
+        <div class="lm-heading"><strong>总结模型</strong><small>独立于正文模型</small></div>
         <label class="lm-field" for="lm_profile"><span>连接配置</span><select id="lm_profile" class="text_pole"></select></label>
-        <button type="button" id="lm_fetchModels" class="menu_button lm-full"><i class="fa-solid fa-download" aria-hidden="true"></i> 拉取模型</button>
+        <div class="lm-actions"><button type="button" id="lm_refreshProfiles" class="menu_button"><i class="fa-solid fa-rotate" aria-hidden="true"></i> 刷新配置</button><button type="button" id="lm_fetchModels" class="menu_button"><i class="fa-solid fa-download" aria-hidden="true"></i> 拉取模型</button></div>
         <small id="lm_modelStatus" class="lm-hint" aria-live="polite">点击拉取模型，获取此连接的可用模型。</small>
-        <label class="lm-field" for="lm_modelSearch"><span>搜索模型</span><input id="lm_modelSearch" class="text_pole" type="search" placeholder="输入模型名称筛选"></label>
-        <label class="lm-field" for="lm_modelList"><span>总结模型</span><select id="lm_modelList" class="text_pole"><option value="">使用连接配置的默认模型</option></select></label>
-        <label class="lm-field" for="lm_summaryModel"><span>模型 ID <small>可手动填写</small></span><input id="lm_summaryModel" class="text_pole" type="text" placeholder="留空使用配置中的模型"></label>
-        <small class="lm-hint">复用已有 API，不切换正文模型。</small>
-      </section>
-      <section class="lm-section">
-        <div class="lm-heading"><strong>手动归档</strong></div>
-        <div class="lm-actions"><button type="button" id="lm_one" class="menu_button">整理一批</button><button type="button" id="lm_all" class="menu_button">整理全部</button><button type="button" id="lm_stop" class="menu_button lm-wide">停止后续整理</button></div>
-      </section>
-      <details class="lm-sub"><summary>记忆档案与补充</summary>
-        <div class="lm-sub-body">
-          <label class="lm-field" for="lm_preview"><span>已注入记忆 · 只读</span><textarea id="lm_preview" class="text_pole" rows="5" readonly></textarea></label>
-          <label class="lm-field" for="lm_notes"><span>手动补充 / 更正</span><textarea id="lm_notes" class="text_pole" rows="3" placeholder="例如礼物、称呼、明确决定"></textarea></label>
-          <button type="button" id="lm_saveNotes" class="menu_button lm-full">保存补充</button>
+        <div class="lm-model-fields">
+          <label class="lm-field" for="lm_modelSearch"><span>搜索模型</span><input id="lm_modelSearch" class="text_pole" type="search" placeholder="按模型名称筛选"></label>
+          <label class="lm-field" for="lm_modelList"><span>总结模型</span><select id="lm_modelList" class="text_pole"><option value="">使用连接配置的默认模型</option></select></label>
         </div>
-      </details>
-      <details class="lm-sub"><summary>高级参数</summary>
-        <div class="lm-sub-body lm-grid">
-          <label class="lm-field" for="lm_keep"><span>保留原文楼层</span><input id="lm_keep" class="text_pole" type="number" min="10" max="10" readonly></label>
-          <label class="lm-field" for="lm_batch"><span>每批最多楼层</span><input id="lm_batch" class="text_pole" type="number" min="4" max="100"></label>
-          <label class="lm-field" for="lm_maxChars"><span>单批字符上限</span><input id="lm_maxChars" class="text_pole" type="number" min="4000" max="100000" step="1000"></label>
-          <label class="lm-field" for="lm_responseTokens"><span>摘要 Token 上限</span><input id="lm_responseTokens" class="text_pole" type="number" min="1000" max="12000" step="500"></label>
-        </div>
-      </details>
-      <details class="lm-sub"><summary>撤销与恢复</summary>
-        <div class="lm-sub-body"><div class="lm-actions"><button type="button" id="lm_undo" class="menu_button">撤销上一批</button><button type="button" id="lm_restore" class="menu_button">恢复全部</button></div><small class="lm-hint">仅隐藏原文，不删除。卸载前请恢复全部。</small></div>
-      </details>
+        <details class="lm-manual"><summary>手动指定模型 ID</summary><div class="lm-sub-body"><label class="lm-field" for="lm_summaryModel"><span>模型 ID（选填）</span><input id="lm_summaryModel" class="text_pole" type="text" placeholder="留空使用配置中的模型"></label></div></details>
+      </div>
+      <div class="lm-card lm-more">
+        <details class="lm-sub"><summary><span>记忆档案与补充</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+          <div class="lm-sub-body">
+            <label class="lm-field" for="lm_preview"><span>已注入记忆 · 只读</span><textarea id="lm_preview" class="text_pole" rows="5" readonly></textarea></label>
+            <label class="lm-field" for="lm_notes"><span>手动补充 / 更正</span><textarea id="lm_notes" class="text_pole" rows="3" placeholder="例如礼物、称呼、明确决定"></textarea></label>
+            <button type="button" id="lm_saveNotes" class="menu_button lm-full">保存补充</button>
+          </div>
+        </details>
+        <details class="lm-sub"><summary><span>高级参数</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+          <div class="lm-sub-body lm-grid">
+            <label class="lm-field" for="lm_keep"><span>保留原文楼层</span><input id="lm_keep" class="text_pole" type="number" min="10" max="10" readonly></label>
+            <label class="lm-field" for="lm_batch"><span>每批最多楼层</span><input id="lm_batch" class="text_pole" type="number" min="4" max="100"></label>
+            <label class="lm-field" for="lm_maxChars"><span>单批字符上限</span><input id="lm_maxChars" class="text_pole" type="number" min="4000" max="100000" step="1000"></label>
+            <label class="lm-field" for="lm_responseTokens"><span>摘要 Token 上限</span><input id="lm_responseTokens" class="text_pole" type="number" min="1000" max="12000" step="500"></label>
+          </div>
+        </details>
+        <details class="lm-sub"><summary><span>撤销与恢复</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+          <div class="lm-sub-body"><div class="lm-actions"><button type="button" id="lm_undo" class="menu_button">撤销上一批</button><button type="button" id="lm_restore" class="menu_button">恢复全部</button></div><small class="lm-hint">仅隐藏原文，不删除。卸载前请恢复全部。</small></div>
+        </details>
+      </div>
+      <small class="lm-version">LiteMemory · v0.2.5</small>
     </div>
   </div>
 </div>`;

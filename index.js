@@ -7,6 +7,76 @@ const current=(c)=>{const d=ctx();return !!c.chatId&&c.chatId===d.chatId&&c.chat
 const service=c=>c.ConnectionManagerRequestService;
 function profiles(c=ctx()) {try{return service(c)?.getSupportedProfiles()?.filter(p=>c.CONNECT_API_MAP?.[p.api]?.selected==='openai')??[];}catch{return [];}}
 function refreshProfiles(){const el=$id('profile');if(!el)return;const cfg=settings();el.replaceChildren(new Option('请选择总结连接配置',''),new Option('明确使用当前正文模型（可能较贵）','__current__'));for(const p of profiles())el.add(new Option(`${p.name??p.id} · ${p.model??''}`,p.id));if(cfg.profileId&&!Array.from(el.options).some(o=>o.value===cfg.profileId))el.add(new Option('已选配置不可用，请重新选择',cfg.profileId));el.value=cfg.profileId??'';}
+
+let fetchedModels=[], modelFetchSequence=0, modelFetchController=null;
+function syncModelOptions(){
+    const el=$id('modelList');if(!el)return;
+    const query=($id('modelSearch')?.value??'').trim().toLowerCase();
+    const selected=String(settings().summaryModel??'');
+    const list=fetchedModels.filter(x=>x.toLowerCase().includes(query));
+    el.replaceChildren(new Option('使用连接配置的默认模型',''));
+    for(const id of list)el.add(new Option(id,id));
+    if(selected&&!list.includes(selected))el.add(new Option(selected+'（当前设置）',selected));
+    el.value=selected;
+}
+function modelControls(){
+    const disabled=busy||!ctx().chatId||!settings().profileId||settings().profileId==='__current__';
+    $id('fetchModels').disabled=disabled||!!modelFetchController;
+    for(const k of ['modelSearch','modelList'])$id(k).disabled=disabled||!fetchedModels.length;
+}
+function clearModelList(message='点击拉取模型，获取此连接的可用模型。'){
+    modelFetchSequence++;modelFetchController?.abort();modelFetchController=null;
+    fetchedModels=[];$id('modelSearch').value='';$id('modelStatus').textContent=message;
+    syncModelOptions();modelControls();
+}
+async function fetchModels(){
+    const c=ctx(),cfg=settings(),profileId=cfg.profileId;
+    if(busy||modelFetchController||!profileId||profileId==='__current__')return;
+    const p=profiles(c).find(x=>x.id===profileId);
+    if(!p){clearModelList('连接配置不可用，请刷新配置。');return;}
+    const source=c.CONNECT_API_MAP?.[p.api]?.source;
+    if(!source){clearModelList('此连接暂不支持模型列表，仍可手动填写。');return;}
+    const seq=++modelFetchSequence, controller=new AbortController();
+    modelFetchController=controller;modelControls();
+    $id('modelStatus').textContent='正在拉取模型列表…';
+    const timeout=setTimeout(()=>controller.abort(),30000);
+    try{
+        const payload={chat_completion_source:source,secret_id:p['secret-id']};
+        if(source==='custom'){
+            if(!p['api-url'])throw new Error('连接配置未保存 API 地址');
+            payload.custom_url=p['api-url'];
+            // Reuse custom headers only for the same active profile and endpoint.
+            if(c.extensionSettings.connectionManager?.selectedProfile===p.id&&c.chatCompletionSettings?.custom_url===p['api-url']){
+                payload.custom_include_headers=c.chatCompletionSettings.custom_include_headers;
+            }
+        }else if(source==='siliconflow'){payload.siliconflow_endpoint=p['api-url'];}
+        if(source==='azure_openai'||source==='workers_ai'||source==='vertexai')throw new Error('此类型暂不支持独立拉取，请手动输入模型 ID');
+        if(p.proxy&&p.proxy!=='None'&&p.proxy!=='<None>'&&source!=='custom'){
+            const {proxies}=await import('/scripts/openai.js');
+            const proxy=proxies?.find(x=>x.name===p.proxy);
+            if(!proxy)throw new Error('所选连接的代理配置不可用');
+            payload.reverse_proxy=proxy.url;payload.proxy_password=proxy.password;
+        }
+        const response=await fetch('/api/backends/chat-completions/status',{
+            method:'POST',headers:c.getRequestHeaders(),body:JSON.stringify(payload),signal:controller.signal,cache:'no-store'
+        });
+        if(!response.ok)throw new Error('HTTP '+response.status);
+        const data=await response.json();
+        if(data.error||!Array.isArray(data.data))throw new Error('API 未返回可用模型列表');
+        const ids=[...new Set(data.data.map(x=>typeof x==='string'?x:x?.id).filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim()))].sort((a,b)=>a.localeCompare(b));
+        if(seq!==modelFetchSequence||settings().profileId!==profileId)return;
+        if(!ids.length)throw new Error('API 返回的模型列表为空');
+        fetchedModels=ids;$id('modelSearch').value='';syncModelOptions();
+        $id('modelStatus').textContent='已拉取 '+ids.length+' 个模型，可搜索或下拉选择。';
+    }catch(e){
+        if(seq!==modelFetchSequence)return;
+        $id('modelStatus').textContent=(e.name==='AbortError'?'拉取超时':String(e.message??e))+'。可重试或手动输入模型 ID。';
+    }finally{
+        clearTimeout(timeout);
+        if(seq===modelFetchSequence){modelFetchController=null;modelControls();}
+    }
+}
+
 async function requestSummary(c,cfg,input){
     if(!cfg.profileId)throw new Error('请先选择总结连接配置，避免误用高价正文模型。');
     if(cfg.profileId==='__current__'&&String(cfg.summaryModel??'').trim())throw new Error('指定模型 ID 需要先选择已保存的连接配置。未调用正文模型。');
@@ -37,6 +107,7 @@ function refresh(){
     $id('preview').value=renderArchive(s);
     for(const k of ['one','all','undo','restore','saveNotes','auto','keep','batch','maxChars','responseTokens','profile','summaryModel','refreshProfiles'])$id(k).disabled=busy||!c.chatId;
     $id('stop').disabled=!busy;
+    modelControls();
 }
 async function save(c){if(!current(c))throw new Error('聊天已切换，取消当前操作');await c.saveChat();}
 function restoreInMemory(c,s,keepNotes=true){
@@ -129,7 +200,11 @@ function bind(){
       <section class="lm-section">
         <div class="lm-heading"><strong>总结模型</strong><button type="button" id="lm_refreshProfiles" class="menu_button lm-compact"><i class="fa-solid fa-rotate" aria-hidden="true"></i> 刷新</button></div>
         <label class="lm-field" for="lm_profile"><span>连接配置</span><select id="lm_profile" class="text_pole"></select></label>
-        <label class="lm-field" for="lm_summaryModel"><span>模型 ID <small>选填</small></span><input id="lm_summaryModel" class="text_pole" type="text" placeholder="留空使用配置中的模型"></label>
+        <button type="button" id="lm_fetchModels" class="menu_button lm-full"><i class="fa-solid fa-download" aria-hidden="true"></i> 拉取模型</button>
+        <small id="lm_modelStatus" class="lm-hint" aria-live="polite">点击拉取模型，获取此连接的可用模型。</small>
+        <label class="lm-field" for="lm_modelSearch"><span>搜索模型</span><input id="lm_modelSearch" class="text_pole" type="search" placeholder="输入模型名称筛选"></label>
+        <label class="lm-field" for="lm_modelList"><span>总结模型</span><select id="lm_modelList" class="text_pole"><option value="">使用连接配置的默认模型</option></select></label>
+        <label class="lm-field" for="lm_summaryModel"><span>模型 ID <small>可手动填写</small></span><input id="lm_summaryModel" class="text_pole" type="text" placeholder="留空使用配置中的模型"></label>
         <small class="lm-hint">复用已有 API，不切换正文模型。</small>
       </section>
       <section class="lm-section">
@@ -161,10 +236,18 @@ function bind(){
     const cfg=settings();
     for(const k of Object.keys(DEFAULTS)){const el=$id(k);el.value=cfg[k];el.onchange=()=>{const n=Number(el.value);cfg[k]=Math.min(Number(el.max),Math.max(Number(el.min),Number.isFinite(n)?Math.round(n):DEFAULTS[k]));el.value=cfg[k];ctx().saveSettingsDebounced();inject();refresh();};}
     refreshProfiles();
-    $id('profile').onchange=()=>{cfg.profileId=$id('profile').value;ctx().saveSettingsDebounced();};
+    $id('profile').onchange=()=>{
+        const next=$id('profile').value;
+        if(next!==cfg.profileId){cfg.profileId=next;cfg.summaryModel='';$id('summaryModel').value='';clearModelList();}
+        ctx().saveSettingsDebounced();
+    };
     $id('summaryModel').value=cfg.summaryModel??'';
-    $id('summaryModel').onchange=()=>{cfg.summaryModel=$id('summaryModel').value.trim();ctx().saveSettingsDebounced();};
-    $id('refreshProfiles').onclick=refreshProfiles;
+    $id('summaryModel').onchange=()=>{cfg.summaryModel=$id('summaryModel').value.trim();syncModelOptions();ctx().saveSettingsDebounced();};
+    $id('refreshProfiles').onclick=()=>{refreshProfiles();clearModelList();};
+    $id('fetchModels').onclick=()=>void fetchModels();
+    $id('modelSearch').oninput=syncModelOptions;
+    $id('modelList').onchange=()=>{cfg.summaryModel=$id('modelList').value;$id('summaryModel').value=cfg.summaryModel;ctx().saveSettingsDebounced();};
+    syncModelOptions();
     $id('auto').onchange=async()=>{const c=ctx(),s=state(c);s.auto=$id('auto').checked;if(s.auto){s.roundStart=c.chat.length;s.pendingSweep=planBatch(c.chat,cfg).oldCount>0;}await save(c);refresh();if(s.auto)schedule();};
     $id('one').onclick=()=>void run();
     $id('all').onclick=()=>{if(confirm('分批整理所有可归档旧楼层？将产生多次主 API 调用，保留最近原文。'))void run(true);};

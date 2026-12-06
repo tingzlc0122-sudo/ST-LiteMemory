@@ -60,3 +60,21 @@ export function buildNpcRevision(o,refs={}){
  r.prompt=JSON.stringify(p);r.systemPrompt+='\n本次只修改 NPC 档案；个人档案只作为一致性参考，禁止返回或改写个人档案。保留所有未要求修改的 NPC 内容。';
  return r;
 }
+
+export function buildJointRevision(o,refs={}){
+ const previous={personal:String(o.previousPersonal||''),npc:String(o.previousNpc||'')};
+ if(!previous.personal.trim()&&!previous.npc.trim())throw Error('请先生成或载入人设。');
+ if(!o.request?.trim())throw Error('请输入润色意见。');
+ const r=buildRequest({...o,target:'profile',mode:'refine',previous:JSON.stringify(previous),body:[],nsfw:[],relations:[]},refs);
+ const p=JSON.parse(r.prompt);p.previous=previous;delete p.name;r.prompt=JSON.stringify(p);
+ r.systemPrompt+='\n同时读取个人档案和 NPC 档案，自行判断修改意见涉及哪一份或两份。只修改明确要求及维持事实一致性直接需要修改的内容。未涉及的分区只填 <<<KEEP>>>，不要重写；改动分区返回完整档案。只有明确要求删除所有 NPC 才能将 NPC 部分填无。严格按三个独立标记行 <<<CHAR>>>、<<<NPC>>>、<<<END>>> 输出两份内容，不要围栏或额外文字。';
+ return r;
+}
+export function splitJointRevision(raw,previous){
+ const fence=String.fromCharCode(96).repeat(3);
+ let t=String(raw??'').trim().replace(/^<(?:think|thinking)>[\s\S]*?<\/(?:think|thinking)>\s*/i,'');
+ if(t.startsWith(fence))t=t.replace(/^.*?\n/,'').replace(new RegExp('\\n'+fence+'\\s*$'),'');
+ const m=t.match(/^\s*<<<CHAR>>>\s*\n([\s\S]*?)\n<<<NPC>>>\s*\n([\s\S]*?)\n<<<END>>>\s*$/);
+ if(!m||!m[1].trim()||!m[2].trim()||/<<<(?:CHAR|NPC|END)>>>/.test(m[1]+m[2]))throw Error('结果分区不完整，保留原结果。');
+ return {personal:m[1].trim()==='<<<KEEP>>>'?previous.personal:extractResult(m[1],true),npc:m[2].trim()==='<<<KEEP>>>'?previous.npc:m[2].trim()==='无'?'':extractResult(m[2],true)};
+}

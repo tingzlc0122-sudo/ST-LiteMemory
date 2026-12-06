@@ -30,7 +30,10 @@ try{
  const charFiles=['manifest.json','index.js','style.css','core.mjs'];
  const charExists=exist(char);
  if(charExists){
-  const expected={"manifest.json":"ec71d58188f89e29f4771404fe880d0a9a80177d","index.js":"6108d837dc597da4b33b8776f4d6b723f1e0dfce","core.mjs":"d60eb4bdca01f1d915b307d64951dc404b90c6ff"};
+  const versions=[{"manifest.json":"ec71d58188f89e29f4771404fe880d0a9a80177d","index.js":"6108d837dc597da4b33b8776f4d6b723f1e0dfce","core.mjs":"d60eb4bdca01f1d915b307d64951dc404b90c6ff","style.css":"c7d57a1008edbc0467eda3dc0be76a1e1d317aab"},{"manifest.json":"78896dd4c6d7053e024982af7f00d3f67c4371d3","index.js":"f7f91eec6f7b7160d2fde9eca7ff8e39e7a7c052","core.mjs":"318fcbb11d53534febbc5e8f371297b9fbb266a8","style.css":"c7d57a1008edbc0467eda3dc0be76a1e1d317aab"}];
+  const manifestHash=execFileSync('git',['hash-object','--no-filters',path.join(char,'manifest.json')],{encoding:'utf8'}).trim();
+  const expected=versions.find(v=>v['manifest.json']===manifestHash);
+  if(!expected)throw Error('Char 版本不匹配，停止升级。');
   for(const [f,sha] of Object.entries(expected)){
    const actual=execFileSync('git',['hash-object','--no-filters',path.join(char,f)],{encoding:'utf8'}).trim();
    if(actual!==sha)throw Error('Char 原文件已修改或版本不匹配：'+f+'；停止升级。');
@@ -44,7 +47,7 @@ try{
  let charCreated=false;
  try{
   if(!charExists){fs.mkdirSync(char);charCreated=true;}
-  for(const f of charFiles)if(!charExists||f!=='style.css')fs.copyFileSync(path.join(srcChar,f),path.join(char,f));
+  for(const f of charFiles)fs.copyFileSync(path.join(srcChar,f),path.join(char,f));
   for(const [f,t] of [['index.js',patched.source],['manifest.json',patched.manifest]]){const dst=path.join(user,f);fs.writeFileSync(dst+'.pw-upgrade-tmp',t);fs.renameSync(dst+'.pw-upgrade-tmp',dst);}
  }catch(e){
   for(const f of ['index.js','manifest.json'])fs.copyFileSync(path.join(backup,f),path.join(user,f));

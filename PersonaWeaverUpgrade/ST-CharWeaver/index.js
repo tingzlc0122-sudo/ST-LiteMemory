@@ -276,13 +276,33 @@ async function saveGreetingNative(editor,index,text,expected){
  if(still.key===live.key&&index===0)$id('firstmessage_textarea').value=actual[0];
  return {slots:actual,created:true};
 }
+function cwGreetingViewport(v,win){
+ const width=Math.max(1,Number(v?.width)||win.innerWidth||document.documentElement.clientWidth);
+ const height=Math.max(1,Number(v?.height)||win.innerHeight||document.documentElement.clientHeight);
+ return {width,height,left:Number(v?.offsetLeft)||0,top:Number(v?.offsetTop)||0};
+}
+function mountGreetingOverlay(root){
+ // Mount outside body so theme transforms/overflow on body cannot reposition the overlay.
+ document.documentElement.append(root);
+ const vv=window.visualViewport;
+ const fit=()=>{
+  const p=cwGreetingViewport(vv,window);
+  for(const [key,val] of Object.entries(p))root.style.setProperty(key,Math.round(val)+'px','important');
+  root.style.setProperty('--cwg-panel-height',Math.max(1,Math.floor(p.height*.86))+'px');
+ };
+ fit();
+ window.addEventListener('resize',fit);
+ vv?.addEventListener('resize',fit);vv?.addEventListener('scroll',fit);
+ return ()=>{window.removeEventListener('resize',fit);vv?.removeEventListener('resize',fit);vv?.removeEventListener('scroll',fit);};
+}
+
 async function openGreeting(){
  if(busy||greetingOverlay)return;
  let editor;try{editor=await greetingEditor();}catch(e){globalThis.toastr?.error(e.message);return;}
  if(greetingOverlay)return;
  const root=document.createElement('div');root.id='cwg-overlay';
  root.innerHTML='<div class="cwg-panel" role="dialog" aria-label="Char 开场白生成器" aria-modal="true"><header class="cwg-head"><strong>Char 开场白生成器</strong><button type="button" data-g="close" class="cwg-btn cwg-close" aria-label="关闭">关闭</button></header><div class="cwg-body"><section class="cwg-section"><div class="cwg-label">开场白设定</div><label>选择开场白<select data-g="slot"></select></label><label>关联预设<select data-g="preset"><option value="current">当前酒馆预设</option><option value="none">不引用预设</option></select></label><label>你的想法<textarea data-g="request" rows="4" placeholder="描述开场情境、关系、视角、文风或其他要求……"></textarea></label><details><summary>参考资料（选填）</summary><label class="cwg-check"><input type="checkbox" data-g="user">参考当前 User</label><label class="cwg-check"><input type="checkbox" data-g="world">参考指定世界书</label><input data-g="worldName" list="cwg-worlds" placeholder="输入世界书名称" hidden><datalist id="cwg-worlds"></datalist></details></section><button type="button" data-g="gen" class="cwg-btn cwg-main"><i class="fa-solid fa-wand-magic-sparkles"></i> 生成</button><section class="cwg-section"><div class="cwg-label" data-g="resultTitle">生成结果</div><textarea data-g="result" placeholder="生成结果将在这里显示，可直接修改。"></textarea><div class="cwg-refine"><textarea data-g="refine" rows="2" placeholder="输入润色意见……"></textarea><button type="button" class="cwg-btn cwg-main" data-g="polish">润色</button></div><div class="cwg-actions"><button type="button" class="cwg-btn" data-g="undo">撤销</button><button type="button" class="cwg-btn" data-g="copy">复制</button><button type="button" class="cwg-btn cwg-main" data-g="save">保存开场白</button><button type="button" class="cwg-btn cwg-main" data-g="next">下一个</button></div><p data-g="status" aria-live="polite"></p></section></div></div>';
- greetingOverlay=root;document.body.append(root);
+ greetingOverlay=root;const releaseViewport=mountGreetingOverlay(root);
  const q=k=>root.querySelector('[data-g="'+k+'"]'), note=s=>q('status').textContent=s;
  let slots=greetingSlots(editor),index=greetingNext(slots),running=false;
  let saved=cwDraftRead('greeting',editor.key);
@@ -304,7 +324,7 @@ async function openGreeting(){
  function setRunning(v){running=v;root.querySelectorAll('button,select,input,textarea').forEach(n=>n.disabled=v);}
  const flush=()=>{if(root.isConnected)remember();};
  const onHidden=()=>{if(document.hidden)flush();};window.addEventListener('pagehide',flush);document.addEventListener('visibilitychange',onHidden);
- function close(){if(running)return;remember();root.remove();greetingOverlay=null;document.removeEventListener('keydown',escape);window.removeEventListener('pagehide',flush);document.removeEventListener('visibilitychange',onHidden);}
+ function close(){if(running)return;remember();releaseViewport();root.remove();greetingOverlay=null;document.removeEventListener('keydown',escape);window.removeEventListener('pagehide',flush);document.removeEventListener('visibilitychange',onHidden);}
  function escape(e){if(e.key==='Escape'&&!running){e.preventDefault();e.stopPropagation();close();}}
  document.addEventListener('keydown',escape);
  q('close').onclick=close;

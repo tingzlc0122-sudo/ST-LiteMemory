@@ -8,8 +8,8 @@ const el=k=>$id('cw-'+k);
 let pane='personal',drafts=null,lastProfile=null,genAnchor=null;
 const blank=()=>({request:'',result:'',refine:'',undo:null});
 function storePane(){if(target!=='profile'||!drafts)return;const d=drafts[pane];d.request=el('request').value;d.result=el('result').value;if(pane==='personal')d.name=el('outName').value;}
-function renderPane(){if(target!=='profile'||!drafts)return;const d=drafts[pane],npc=pane==='npc';el('personalTab').classList.toggle('cw-active',!npc);el('npcTab').classList.toggle('cw-active',npc);el('personalOptions').hidden=npc;el('npcOptions').hidden=!npc;el('requestLabel').textContent=npc?'补充要求':'个人设定';el('request').placeholder=npc?'例如：父母都是医生……':'描述人物身份、性格、外貌、经历……';el('request').value=d.request;el('result').value=d.result;el('resultBox').hidden=!d.result;el('outNameWrap').hidden=npc;el('apply').hidden=npc;el('outName').value=drafts.personal.name||'';el('beforeBox').hidden=true;}
-function switchPane(next){if(busy||target!=='profile'||pane===next)return;storePane();pane=next;renderPane();dialog.querySelector('.cw-body').scrollTop=0;el('postScroll').scrollTop=0;requestAnimationFrame(()=>pwActionContrast(dialog,'#cw-gen,#cw-refineBtn'));}
+function renderPane(){if(target!=='profile'||!drafts)return;const d=drafts[pane],npc=pane==='npc';el('personalTab').classList.toggle('cw-active',!npc);el('npcTab').classList.toggle('cw-active',npc);el('personalOptions').hidden=npc;el('npcOptions').hidden=!npc;el('requestLabel').textContent=npc?'补充要求':'个人设定';el('request').placeholder=npc?'例如：父母都是医生……':'描述人物身份、性格、外貌、经历……';el('request').value=d.request;el('result').value=d.result;el('resultBox').hidden=!d.result;el('outNameWrap').hidden=npc;el('apply').hidden=npc;el('outName').value=drafts.personal.name||'';el('beforeBox').hidden=true;cwRefreshFlow();}
+function switchPane(next){if(busy||target!=='profile'||pane===next)return;storePane();pane=next;renderPane();dialog.querySelector('.cw-body').scrollTop=0;requestAnimationFrame(()=>pwActionContrast(dialog,'#cw-gen,#cw-refineBtn'));}
 function countNpc(){el('npcCount').textContent='已选 '+dialog.querySelectorAll('[data-cw-relation]:checked').length+' 项';}
 function chipGroup(title,attr,items){return '<details class="cw-group"><summary>'+title+'</summary><div class="cw-chips">'+items.map(t=>'<label class="cw-chip"><input type="checkbox" '+attr+' value="'+t+'"><span>'+t+'</span></label>').join('')+'</div></details>';}
 function npcRow(title,items){return '<div class="cw-npc-row"><span class="cw-npc-label">'+title+'</span><div class="cw-npc-options">'+items.map(t=>'<label class="cw-chip"><input type="checkbox" data-cw-relation value="'+t+'"><span>'+t+'</span></label>').join('')+'</div></div>';}
@@ -46,6 +46,17 @@ function watchActionEdges(scroll,row){
  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>{if(!scroll.isConnected){observer.disconnect();return;}run();});observer.observe(scroll);}
  requestAnimationFrame(run);
 }
+function growFlowFields(root,selector){
+ if(!root)return;
+ for(const node of root.querySelectorAll(selector)){
+  if(!node.offsetWidth)continue;
+  node.style.setProperty('--flow-height','auto');
+  const css=getComputedStyle(node);
+  const border=(parseFloat(css.borderTopWidth)||0)+(parseFloat(css.borderBottomWidth)||0);
+  node.style.setProperty('--flow-height',Math.ceil(node.scrollHeight+border)+'px');
+ }
+}
+function cwRefreshFlow(){if(target==='profile')requestAnimationFrame(()=>growFlowFields(dialog,'#cw-request,#cw-result'));}
 function status(s){el('status').textContent=s;}
 function setBusy(v){busy=v;dialog.querySelectorAll('button,input,textarea,select').forEach(x=>x.disabled=v);}
 function writeNative(id,text){const n=$id(id);if(!n)throw Error('找不到酒馆编辑框：'+id);n.value=text;n.dispatchEvent(new Event('input',{bubbles:true}));n.dispatchEvent(new Event('change',{bubbles:true}));}
@@ -105,13 +116,13 @@ function open(kind){
  const refineRow=el('refineRow');
  if(kind==='profile'){refineRow.hidden=false;refineRow.append(el('refine'),el('refineBtn'));el('refineBtn').textContent='润色';}else{el('refineLabel').append(el('refine'));el('refineTools').prepend(el('refineBtn'));el('refineBtn').textContent='继续完善';refineRow.hidden=true;}
  const post=el('post'),scroll=el('postScroll'),body=dialog.querySelector('.cw-body');
- if(kind==='profile'){post.hidden=false;dialog.insertBefore(el('genRow'),post);scroll.append(el('status'),el('resultBox'),el('rawBox'));post.append(refineRow);el('refineLabel').hidden=true;}
+ if(kind==='profile'){post.hidden=false;genAnchor.after(el('genRow'));el('genRow').after(post);scroll.append(el('status'),el('resultBox'),el('rawBox'));post.append(refineRow);el('refineLabel').hidden=true;}
  else{genAnchor.after(el('genRow'));body.append(el('status'),el('resultBox'),el('rawBox'));el('refineLabel').after(refineRow);el('refineLabel').hidden=false;post.hidden=true;}
  el('tabs').hidden=kind!=='profile';el('gen').innerHTML=kind==='profile'?'<i class="fa-solid fa-wand-magic-sparkles"></i> 生成':'一键生成';el('genRow').classList.toggle('cw-joint-gen',kind==='profile');el('apply').hidden=false;el('beforeBox').hidden=true;el('requestLabel').textContent='你的想法';
  if(kind==='profile'){const restore=lastProfile?.id===origin&&lastProfile.description===original;drafts=restore?lastProfile.drafts:{personal:{...blank(),result:original,name:read('character_name_pole')},npc:blank()};pane=restore?lastProfile.pane:'personal';if(restore)el('refine').value=lastProfile.sharedRefine||'';if(restore)for(const [k,v] of lastProfile.selected)for(const input of dialog.querySelectorAll('[data-cw-'+k+']'))if(input.value===v)input.checked=true;renderPane();countNpc();}else{drafts=null;pane='personal';}
  status(kind==='profile'?'通用模式 · 默认不参考当前User及世界书。':'自动读取当前编辑中的Char，不读取聊天历史。');
  dialog.showModal();
- if(kind==='profile')requestAnimationFrame(()=>{alignActionEdges(el('postScroll'),el('genRow'));alignActionEdges(el('postScroll'),el('post'));});
+ if(kind==='profile')cwRefreshFlow();
  if(kind==='profile')requestAnimationFrame(()=>pwActionContrast(dialog,'#cw-gen,#cw-refineBtn'));
 }
 function mountDialog(){
@@ -122,7 +133,8 @@ function mountDialog(){
  const refineRow=document.createElement('div');refineRow.id='cw-refineRow';refineRow.hidden=true;dialog.querySelector('#cw-refineLabel').after(refineRow);
  const post=document.createElement('div');post.id='cw-post';post.hidden=true;const postScroll=document.createElement('div');postScroll.id='cw-postScroll';post.append(postScroll);dialog.append(post);
  document.body.append(dialog);
- watchActionEdges(postScroll,el('genRow'));watchActionEdges(postScroll,post);
+ dialog.addEventListener('input',e=>{if(e.target.id==='cw-request'||e.target.id==='cw-result')cwRefreshFlow();});
+ if(typeof ResizeObserver==='function'){let width=0;const observer=new ResizeObserver(()=>{if(width!==body.clientWidth){width=body.clientWidth;cwRefreshFlow();}});observer.observe(body);}
  const refreshAction=()=>{if(dialog.open&&target==='profile')requestAnimationFrame(()=>pwActionContrast(dialog,'#cw-gen,#cw-refineBtn'));};
  const themeObserver=new MutationObserver(refreshAction);themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['class','style','data-theme']});themeObserver.observe(document.body,{attributes:true,attributeFilter:['class','style','data-theme']});themeObserver.observe(document.head,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['href','media','disabled','class']});
  dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});

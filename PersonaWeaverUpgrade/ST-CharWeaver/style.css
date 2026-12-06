@@ -50,3 +50,11 @@
 #cw-dialog.cw-profile-mode #cw-refineRow{display:flex;align-items:stretch;flex-direction:row;width:100%;box-sizing:border-box;gap:0;padding:0;margin:0;overflow:hidden;border:1px solid var(--SmartThemeBorderColor,#666);border-radius:7px}
 #cw-dialog.cw-profile-mode #cw-refineRow #cw-refine{flex:1 1 0!important;width:0!important;min-width:0!important;box-sizing:border-box!important;height:48px!important;min-height:48px!important;max-height:48px!important;padding:6px 8px!important;margin:0!important;border:0!important;border-radius:0!important;resize:none!important;line-height:1.4!important}
 #cw-dialog.cw-profile-mode #cw-refineRow #cw-refineBtn{display:flex!important;align-items:center!important;justify-content:center!important;align-self:stretch!important;flex:0 0 auto!important;width:auto!important;min-width:64px!important;height:48px!important;min-height:48px!important;max-height:48px!important;box-sizing:border-box!important;padding:0 9px!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;white-space:nowrap!important}
+
+#cw-dialog.cw-profile-mode>.cw-body{flex:1 1 0!important;min-height:0!important;padding-bottom:4px!important}
+#cw-dialog.cw-profile-mode>#cw-genRow{flex:0 0 auto!important}
+#cw-dialog.cw-profile-mode>#cw-post{display:flex;flex-direction:column;flex:1 1 0;min-height:0;overflow:hidden;box-sizing:border-box}
+#cw-dialog.cw-profile-mode #cw-postScroll{display:flex;flex-direction:column;flex:1 1 0;gap:8px;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 12px 4px;box-sizing:border-box}
+#cw-dialog.cw-profile-mode #cw-postScroll>*{flex-shrink:0}
+#cw-dialog.cw-profile-mode #cw-result{min-height:96px!important;max-height:40dvh!important}
+#cw-dialog.cw-profile-mode #cw-post>#cw-refineRow{flex:0 0 auto!important;width:auto!important;margin:4px var(--action-right,12px) 6px var(--action-left,12px)!important}

@@ -70,3 +70,17 @@
 #cw-dialog.cw-profile-mode #cw-resultTabs{display:flex!important;flex:0 0 auto;gap:6px;width:100%;box-sizing:border-box}
 #cw-dialog.cw-profile-mode #cw-resultEmpty{padding:14px;text-align:center;opacity:.55;min-height:60px;box-sizing:border-box}
 #cw-dialog.cw-profile-mode #cw-resultEmpty[hidden]{display:none!important}
+
+/* Compact, horizontal controls isolated from SillyTavern's global menu_button widths. */
+#cw-dialog .cw-top{padding:8px 12px!important;min-height:44px;box-sizing:border-box;gap:8px!important}
+#cw-dialog #cw-title{flex:1 1 auto;min-width:0;line-height:1.4}
+#cw-dialog .cw-top #cw-close{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:54px!important;min-width:54px!important;max-width:54px!important;height:32px!important;min-height:32px!important;max-height:32px!important;margin:0!important;padding:0 8px!important;white-space:nowrap!important;word-break:keep-all!important;writing-mode:horizontal-tb!important;line-height:1!important;box-sizing:border-box!important}
+#cw-dialog.cw-profile-mode #cw-result{height:clamp(200px,38dvh,360px)!important;min-height:200px!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior-y:auto!important;touch-action:pan-y;resize:none!important;box-sizing:border-box!important}
+#cw-dialog.cw-profile-mode #cw-resultActions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.5fr);align-items:center;gap:5px;min-width:0;width:100%;box-sizing:border-box}
+#cw-dialog.cw-profile-mode #cw-resultActions[data-mode="npc"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+#cw-dialog.cw-profile-mode #cw-resultActions[hidden]{display:none!important}
+#cw-dialog.cw-profile-mode #cw-resultActions #cw-refineTools{display:contents!important}
+#cw-dialog.cw-profile-mode #cw-resultActions button{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;max-width:100%!important;height:32px!important;min-height:32px!important;max-height:32px!important;margin:0!important;padding:0 3px!important;white-space:nowrap!important;word-break:keep-all!important;writing-mode:horizontal-tb!important;line-height:1!important;font-size:.8em!important;box-sizing:border-box!important}
+#cw-dialog.cw-profile-mode #cw-resultActions button[hidden]{display:none!important}
+#cw-dialog.cw-profile-mode #cw-post>#cw-rawBox{font-size:.82em;opacity:.7}
+#cw-dialog.cw-profile-mode #cw-status{font-size:.82em;line-height:1.4;opacity:.85}

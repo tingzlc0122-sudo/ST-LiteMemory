@@ -13,4 +13,9 @@
 #ps_root button:disabled{opacity:.5!important}
 #ps_root :is(p,small,strong){margin:0!important;padding:0!important;line-height:1.45!important;overflow-wrap:anywhere!important}
 #ps_root .ps-version{text-align:right;opacity:.75}
-#ps_root #ps_worldBox,#ps_root #ps_charOptions{display:grid;gap:6px}
+#ps_root #ps_worldBox,#ps_root .ps-sub-body{display:grid;gap:6px}
+
+#ps_root .ps-heading{display:flex!important;align-items:center;justify-content:space-between;gap:6px}
+#ps_root .ps-sub{margin:0!important;padding:4px 0!important;min-width:0!important}
+#ps_root .ps-sub summary{cursor:pointer;line-height:1.5!important}
+#ps_root .ps-sub-body{padding-top:6px}

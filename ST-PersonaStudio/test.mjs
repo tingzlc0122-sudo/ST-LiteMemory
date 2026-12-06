@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {assembleRequest,readResult,cardV2} from './studio-core.mjs';
+const base={kind:'user',name:'',gender:'随机',genre:'',requirements:'',length:1200,sections:['基本身份'],optionalCharFields:[],useChar:false,useUser:false,useWorld:false};
+const refs={character:'SECRET CHAR',persona:'SECRET USER',world:['SECRET WORLD']};
+assert.deepEqual(JSON.parse(assembleRequest(base,refs).prompt).references,{});
+for(const k of ['useChar','useUser','useWorld'])assert.equal(Object.keys(JSON.parse(assembleRequest({...base,[k]:true},refs).prompt).references).length,1);
+assert.throws(()=>assembleRequest({...base,useChar:true},{}));
+const o={...base,kind:'char',optionalCharFields:['first_mes']};
+const p=readResult(JSON.stringify({name:'陆青',description:'医生',personality:'认真',scenario:'场景',first_mes:'你好',mes_example:'示例'}),'char',o);
+assert.equal(p.scenario,'');assert.equal(p.mes_example,'');assert.equal(p.first_mes,'你好');
+assert.equal(cardV2(p).spec,'chara_card_v2');assert.equal(cardV2(p).data.name,'陆青');
+assert.throws(()=>readResult('{"name":"甲"}','user',base));
+console.log('core tests passed');

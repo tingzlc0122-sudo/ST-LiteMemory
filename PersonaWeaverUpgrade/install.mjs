@@ -1,0 +1,46 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import {fileURLToPath} from 'node:url';
+import {execFileSync} from 'node:child_process';
+import {patchUser} from './patch-user.mjs';
+const here=path.dirname(fileURLToPath(import.meta.url));
+const args=process.argv.slice(2);
+const flag=k=>{const i=args.indexOf(k);return i>=0?args[i+1]:null;};
+const root=path.resolve(flag('--root')||path.join(os.homedir(),'SillyTavern'));
+const explicit=flag('--user-plugin');
+const dry=args.includes('--dry-run');
+const exist=p=>fs.existsSync(p);
+const dirs=p=>exist(p)?fs.readdirSync(p,{withFileTypes:true}).filter(e=>e.isDirectory()).map(e=>path.join(p,e.name)):[];
+const candidates=explicit?[path.resolve(explicit)]:[path.join(root,'public/scripts/extensions/third-party'),...dirs(path.join(root,'data')).map(d=>path.join(d,'extensions'))].map(d=>path.join(d,'st-persona-weaver')).filter(d=>exist(path.join(d,'manifest.json')));
+if(candidates.length!==1)throw Error('需要唯一的原 Persona Weaver 目录，找到 '+candidates.length+' 个。可使用 --user-plugin /完整目录 指定。');
+const user=candidates[0],char=path.join(path.dirname(user),'ST-CharWeaver');
+const original=fs.readFileSync(path.join(user,'index.js'),'utf8').replace(/\r\n/g,'\n'),oldManifest=fs.readFileSync(path.join(user,'manifest.json'),'utf8');
+const patched=patchUser(original,oldManifest);
+const srcChar=path.join(here,'ST-CharWeaver');
+for(const f of ['manifest.json','index.js','style.css','core.mjs'])if(!exist(path.join(srcChar,f)))throw Error('安装包缺少 '+f);
+const temp=fs.mkdtempSync(path.join(os.tmpdir(),'pw-upgrade-'));
+try{
+ fs.writeFileSync(path.join(temp,'user.mjs'),patched.source);
+ execFileSync(process.execPath,['--check',path.join(temp,'user.mjs')],{stdio:'inherit'});
+ fs.copyFileSync(path.join(srcChar,'index.js'),path.join(temp,'char.mjs'));
+ execFileSync(process.execPath,['--check',path.join(temp,'char.mjs')],{stdio:'inherit'});
+ execFileSync(process.execPath,[path.join(srcChar,'test.mjs')],{stdio:'inherit'});
+ if(dry){console.log('预检查通过，未修改：',user,char);process.exit(0);}
+ if(exist(char))throw Error('Char 插件目录已存在。为避免覆盖自定义内容，本次未安装。');
+ const backup=path.join(root,'persona-weaver-program-backups',new Date().toISOString().replace(/[:.]/g,'-'));
+ fs.mkdirSync(backup,{recursive:true});
+ fs.copyFileSync(path.join(user,'index.js'),path.join(backup,'index.js'));
+ fs.copyFileSync(path.join(user,'manifest.json'),path.join(backup,'manifest.json'));
+ let charCreated=false;
+ try{
+  fs.mkdirSync(char);charCreated=true;
+  for(const f of ['manifest.json','index.js','style.css','core.mjs'])fs.copyFileSync(path.join(srcChar,f),path.join(char,f));
+  for(const [f,t] of [['index.js',patched.source],['manifest.json',patched.manifest]]){const dst=path.join(user,f);fs.writeFileSync(dst+'.pw-upgrade-tmp',t);fs.renameSync(dst+'.pw-upgrade-tmp',dst);}
+ }catch(e){
+  for(const f of ['index.js','manifest.json'])fs.copyFileSync(path.join(backup,f),path.join(user,f));
+  if(charCreated)fs.rmSync(char,{recursive:true,force:true});
+  throw e;
+ }
+ console.log('安装完成。原 User 目录：'+user+'\n新 Char 目录：'+char+'\n程序备份：'+backup+'\n保留原有浏览器数据；重新加载酒馆页面。');
+}catch(e){console.error('升级失败：'+e.message);process.exitCode=1;}finally{fs.rmSync(temp,{recursive:true,force:true});}

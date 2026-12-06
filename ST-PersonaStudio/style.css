@@ -1,0 +1,16 @@
+#ps_root .ps-layout{display:grid!important;gap:9px!important;padding:8px 3px!important;font-size:.9em!important;line-height:1.4!important;--ps-line:color-mix(in srgb,currentColor 22%,transparent);--ps-bg:color-mix(in srgb,currentColor 7%,transparent)}
+#ps_root .ps-layout *{box-sizing:border-box}
+#ps_root .ps-card{display:grid!important;gap:8px!important;padding:10px!important;margin:0!important;min-width:0!important;border:1px solid var(--ps-line)!important;border-radius:9px!important;background:transparent!important}
+#ps_root [hidden]{display:none!important}
+#ps_root .ps-card label{display:grid!important;gap:4px!important;margin:0!important;min-width:0!important;padding:0!important;line-height:1.4!important}
+#ps_root .ps-card label.ps-check{display:flex!important;flex-direction:row!important;align-items:center!important;gap:6px!important;min-height:26px!important}
+#ps_root .ps-check input{flex:0 0 auto!important;margin:0!important}
+#ps_root .ps-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;min-width:0!important}
+#ps_root :is(input:not([type=checkbox]),select,textarea){display:block!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:7px!important;font:inherit!important;line-height:1.4!important;border:1px solid var(--ps-line)!important;border-radius:6px!important;background:var(--ps-bg)!important;color:inherit!important}
+#ps_root textarea{resize:vertical!important}
+#ps_root button.menu_button{display:flex!important;align-items:center!important;justify-content:center!important;white-space:normal!important;writing-mode:horizontal-tb!important;word-break:normal!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:7px!important;min-height:36px!important;line-height:1.3!important;border:1px solid var(--ps-line)!important;border-radius:7px!important;background:var(--ps-bg)!important;color:inherit!important}
+#ps_root button.ps-primary{font-weight:600!important;background:color-mix(in srgb,currentColor 17%,transparent)!important}
+#ps_root button:disabled{opacity:.5!important}
+#ps_root :is(p,small,strong){margin:0!important;padding:0!important;line-height:1.45!important;overflow-wrap:anywhere!important}
+#ps_root .ps-version{text-align:right;opacity:.75}
+#ps_root #ps_worldBox,#ps_root #ps_charOptions{display:grid;gap:6px}

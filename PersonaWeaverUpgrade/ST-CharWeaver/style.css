@@ -31,3 +31,10 @@
 #cw-dialog.cw-profile-mode>.cw-body>*{flex-shrink:0}
 #cw-dialog.cw-profile-mode>#cw-genRow{display:flex!important;justify-content:center!important;align-items:center!important;flex:0 0 auto!important;min-height:48px;padding:6px 12px!important;margin:0!important;box-sizing:border-box;border-top:1px solid var(--SmartThemeBorderColor,rgba(128,128,128,.25))}
 #cw-dialog.cw-profile-mode>#cw-genRow #cw-gen{min-width:100px!important;width:auto!important;margin:0!important}
+
+#cw-dialog #cw-npcOptions{gap:4px!important}
+#cw-dialog .cw-npc-row{display:grid!important;grid-template-columns:2.4em minmax(0,1fr);align-items:center;gap:6px;min-width:0;padding:3px 0}
+#cw-dialog .cw-npc-label{font-size:.86em;white-space:nowrap;font-weight:600;opacity:.75;text-align:left}
+#cw-dialog .cw-npc-options{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
+#cw-dialog .cw-npc-options label.cw-chip span{padding:4px 6px!important;font-size:.79em!important;min-height:25px!important;white-space:nowrap;background:rgba(128,128,128,.09)}
+#cw-dialog .cw-npc-options label.cw-chip input:checked+span{background:var(--SmartThemeQuoteColor,#888);color:var(--SmartThemeBlurTintColor,#222);border-color:var(--SmartThemeQuoteColor,#888)}

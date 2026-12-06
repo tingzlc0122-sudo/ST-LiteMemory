@@ -22,4 +22,7 @@ assert.deepEqual(splitJointRevision('<<<CHAR>>>\n<<<KEEP>>>\n<<<NPC>>>\n姓名: 
 assert.deepEqual(splitJointRevision('<<<CHAR>>>\n姓名: 林青\n职业: 教师\n<<<NPC>>>\n<<<KEEP>>>\n<<<END>>>',base),{personal:'姓名: 林青\n职业: 教师',npc:base.npc});
 assert.throws(()=>splitJointRevision('<<<CHAR>>>\n<<<KEEP>>>',base));
 assert.deepEqual(JSON.parse(buildJointRevision({...a,request:'父亲改为教师',previousPersonal:base.personal,previousNpc:base.npc}).prompt).previous,base);
+assert.match(buildRequest({...a,nsfw:['性取向']},{}).systemPrompt,/"id":"orientation"/);
+assert.doesNotMatch(buildRequest({...a,body:[],nsfw:[]},{}).systemPrompt,/<profile_field_guidance>/);
+assert.match(buildJointRevision({...a,request:'调整年龄',previousPersonal:'姓名: 林青',previousNpc:'',nsfw:['性取向']},{}).systemPrompt,/"id":"orientation"/);
 console.log('Char core tests passed');

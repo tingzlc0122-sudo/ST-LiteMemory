@@ -122,6 +122,7 @@
 #cwg-overlay .cwg-body>*{flex-shrink:0!important}
 #cwg-overlay .cwg-body textarea[data-g="result"]{height:clamp(160px,calc(var(--cwg-panel-height, 86vh) * .42),320px)!important;min-height:160px!important;max-height:320px!important;overflow-y:auto!important;overscroll-behavior-y:auto!important}
 
-/* Five compact controls; previous and next share the save theme. */
-#cwg-overlay .cwg-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.8fr) minmax(0,1.35fr) minmax(0,1.35fr)!important;gap:4px!important}
-#cwg-overlay .cwg-actions .cwg-btn{font-size:clamp(10px,3vw,13px)!important;padding:0 2px!important}
+/* Four controls; previous greeting is a rightward touch gesture. */
+#cwg-overlay .cwg-panel{touch-action:pan-y}
+#cwg-overlay .cwg-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.9fr) minmax(0,1.3fr)!important;gap:5px!important}
+#cwg-overlay .cwg-actions .cwg-btn{font-size:clamp(11px,3.3vw,14px)!important;padding:0 2px!important}

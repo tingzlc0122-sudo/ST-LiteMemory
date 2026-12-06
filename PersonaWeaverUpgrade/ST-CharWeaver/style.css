@@ -108,6 +108,7 @@
 #cwg-overlay .cwg-refine{display:flex;gap:0;align-items:stretch;width:100%;border:1px solid var(--SmartThemeBorderColor,#555);border-radius:7px;overflow:hidden}
 #cwg-overlay .cwg-refine textarea{flex:1 1 0;width:0;min-width:0;height:48px;min-height:48px;max-height:48px;border:0;border-radius:0;line-height:1.4}
 #cwg-overlay .cwg-refine button{flex:0 0 64px!important;width:64px!important;height:48px!important;min-height:48px!important;max-height:48px!important;border-radius:0!important}
-#cwg-overlay .cwg-actions{display:grid;grid-template-columns:1fr 1fr 2fr;gap:6px}
+#cwg-overlay .cwg-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.9fr) minmax(0,1.3fr);gap:5px}
+#cwg-overlay .cwg-actions .cwg-btn{font-size:clamp(11px,3.3vw,14px)!important;padding:0 2px!important}
 #cwg-overlay p{margin:0;font-size:.82em;opacity:.8;overflow-wrap:anywhere}
 #cwg-overlay button:disabled{opacity:.55;cursor:default}

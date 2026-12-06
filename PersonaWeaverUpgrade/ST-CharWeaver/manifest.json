@@ -1,0 +1,12 @@
+{
+  "display_name": "Char Weaver · 角色创作器",
+  "loading_order": 82,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "Local extension",
+  "version": "0.1.0",
+  "auto_update": false,
+  "minimum_client_version": "1.14.0"
+}

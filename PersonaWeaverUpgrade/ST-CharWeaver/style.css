@@ -112,3 +112,12 @@
 #cwg-overlay .cwg-actions .cwg-btn{font-size:clamp(11px,3.3vw,14px)!important;padding:0 2px!important}
 #cwg-overlay p{margin:0;font-size:.82em;opacity:.8;overflow-wrap:anywhere}
 #cwg-overlay button:disabled{opacity:.55;cursor:default}
+
+/* Mobile viewport containment: explicit rectangle, not body-relative inset or dvh sizing. */
+#cwg-overlay{position:fixed!important;inset:auto!important;right:auto!important;bottom:auto!important;margin:0!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;transform:none!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;padding:8px!important;box-sizing:border-box!important}
+#cwg-overlay .cwg-panel{position:relative!important;inset:auto!important;transform:none!important;flex:0 1 auto!important;width:min(100%,650px)!important;height:var(--cwg-panel-height,86vh)!important;max-height:100%!important;min-height:0!important;margin:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
+#cwg-overlay .cwg-head{position:relative!important;flex:0 0 auto!important;min-height:44px!important;margin:0!important;width:100%!important;transform:none!important}
+#cwg-overlay .cwg-head strong{flex:1 1 auto;min-width:0;line-height:1.4}
+#cwg-overlay .cwg-body{display:flex!important;position:relative!important;flex-direction:column!important;flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:none!important;width:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y;transform:none!important;margin:0!important;padding:12px!important}
+#cwg-overlay .cwg-body>*{flex-shrink:0!important}
+#cwg-overlay .cwg-body textarea[data-g="result"]{height:clamp(160px,calc(var(--cwg-panel-height, 86vh) * .42),320px)!important;min-height:160px!important;max-height:320px!important;overflow-y:auto!important;overscroll-behavior-y:auto!important}

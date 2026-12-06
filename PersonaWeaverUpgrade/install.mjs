@@ -27,19 +27,29 @@ try{
  execFileSync(process.execPath,['--check',path.join(temp,'char.mjs')],{stdio:'inherit'});
  execFileSync(process.execPath,[path.join(srcChar,'test.mjs')],{stdio:'inherit'});
  if(dry){console.log('预检查通过，未修改：',user,char);process.exit(0);}
- if(exist(char))throw Error('Char 插件目录已存在。为避免覆盖自定义内容，本次未安装。');
+ const charFiles=['manifest.json','index.js','style.css','core.mjs'];
+ const charExists=exist(char);
+ if(charExists){
+  const expected={"manifest.json":"ec71d58188f89e29f4771404fe880d0a9a80177d","index.js":"6108d837dc597da4b33b8776f4d6b723f1e0dfce","core.mjs":"d60eb4bdca01f1d915b307d64951dc404b90c6ff"};
+  for(const [f,sha] of Object.entries(expected)){
+   const actual=execFileSync('git',['hash-object','--no-filters',path.join(char,f)],{encoding:'utf8'}).trim();
+   if(actual!==sha)throw Error('Char 原文件已修改或版本不匹配：'+f+'；停止升级。');
+  }
+ }
  const backup=path.join(root,'persona-weaver-program-backups',new Date().toISOString().replace(/[:.]/g,'-'));
  fs.mkdirSync(backup,{recursive:true});
  fs.copyFileSync(path.join(user,'index.js'),path.join(backup,'index.js'));
  fs.copyFileSync(path.join(user,'manifest.json'),path.join(backup,'manifest.json'));
+ if(charExists){fs.mkdirSync(path.join(backup,'ST-CharWeaver'));for(const f of charFiles)fs.copyFileSync(path.join(char,f),path.join(backup,'ST-CharWeaver',f));}
  let charCreated=false;
  try{
-  fs.mkdirSync(char);charCreated=true;
-  for(const f of ['manifest.json','index.js','style.css','core.mjs'])fs.copyFileSync(path.join(srcChar,f),path.join(char,f));
+  if(!charExists){fs.mkdirSync(char);charCreated=true;}
+  for(const f of charFiles)if(!charExists||f!=='style.css')fs.copyFileSync(path.join(srcChar,f),path.join(char,f));
   for(const [f,t] of [['index.js',patched.source],['manifest.json',patched.manifest]]){const dst=path.join(user,f);fs.writeFileSync(dst+'.pw-upgrade-tmp',t);fs.renameSync(dst+'.pw-upgrade-tmp',dst);}
  }catch(e){
   for(const f of ['index.js','manifest.json'])fs.copyFileSync(path.join(backup,f),path.join(user,f));
   if(charCreated)fs.rmSync(char,{recursive:true,force:true});
+  if(charExists)for(const f of charFiles)fs.copyFileSync(path.join(backup,'ST-CharWeaver',f),path.join(char,f));
   throw e;
  }
  console.log('安装完成。原 User 目录：'+user+'\n新 Char 目录：'+char+'\n程序备份：'+backup+'\n保留原有浏览器数据；重新加载酒馆页面。');

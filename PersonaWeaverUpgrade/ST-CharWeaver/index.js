@@ -5,11 +5,11 @@ const read=id=>String($id(id)?.value??'');
 const identity=()=>JSON.stringify([ctx()?.characterId??null,ctx()?.chatId??null,$id('form_create')?.getAttribute('actiontype'),read('avatar_url_pole'),read('character_name_pole')]);
 let dialog,busy=false,target='profile',origin='',original='',originDescription='',undo=null;
 const el=k=>$id('cw-'+k);
-let pane='personal',drafts=null,lastProfile=null;
+let pane='personal',drafts=null,lastProfile=null,genAnchor=null;
 const blank=()=>({request:'',result:'',refine:'',undo:null});
 function storePane(){if(target!=='profile'||!drafts)return;const d=drafts[pane];d.request=el('request').value;d.result=el('result').value;d.refine=el('refine').value;if(pane==='personal')d.name=el('outName').value;}
 function renderPane(){if(target!=='profile'||!drafts)return;const d=drafts[pane],npc=pane==='npc';el('personalTab').classList.toggle('cw-active',!npc);el('npcTab').classList.toggle('cw-active',npc);el('personalOptions').hidden=npc;el('npcOptions').hidden=!npc;el('requestLabel').textContent=npc?'补充要求':'个人设定';el('request').placeholder=npc?'例如：父母都是医生……':'描述人物身份、性格、外貌、经历……';el('request').value=d.request;el('result').value=d.result;el('refine').value=d.refine;el('resultBox').hidden=!d.result;el('outNameWrap').hidden=npc;el('apply').hidden=npc;el('outName').value=drafts.personal.name||'';el('beforeBox').hidden=true;}
-function switchPane(next){if(busy||target!=='profile'||pane===next)return;storePane();pane=next;renderPane();}
+function switchPane(next){if(busy||target!=='profile'||pane===next)return;storePane();pane=next;renderPane();dialog.querySelector('.cw-body').scrollTop=0;}
 function countNpc(){el('npcCount').textContent='已选 '+dialog.querySelectorAll('[data-cw-relation]:checked').length+' 项';}
 function chipGroup(title,attr,items){return '<details class="cw-group"><summary>'+title+'</summary><div class="cw-chips">'+items.map(t=>'<label class="cw-chip"><input type="checkbox" '+attr+' value="'+t+'"><span>'+t+'</span></label>').join('')+'</div></details>';}
 function status(s){el('status').textContent=s;}
@@ -40,7 +40,7 @@ async function generate(mode){
  if(target==='profile')storePane();
  const prev=el('result').value;
  const o={target,mode,request:el(mode==='refine'?'refine':'request').value.trim(),previous:prev,name:read('character_name_pole').trim(),charProfile:profileRef(),useUser:el('useUser').checked,useWorld:el('useWorld').checked,relations:[...dialog.querySelectorAll('[data-cw-relation]:checked')].map(x=>x.value),body:[...dialog.querySelectorAll('[data-cw-body]:checked')].map(x=>x.value),nsfw:[...dialog.querySelectorAll('[data-cw-nsfw]:checked')].map(x=>x.value)};
- const refs={};setBusy(true);status('正在生成，请勿切换角色。');
+ const refs={};setBusy(true);if(target==='profile'&&mode==='create')el('gen').textContent='生成中…';status('正在生成，请勿切换角色。');
  try{
   if(o.useUser){refs.user=read('persona_description')||ctx()?.powerUserSettings?.persona_description;if(!refs.user)throw Error('当前User没有人设。');}
   if(o.useWorld)refs.world=await worldRef();
@@ -56,7 +56,7 @@ async function generate(mode){
    renderPane();
   }else{undo=prev;el('result').value=result;el('resultBox').hidden=false;}
   status('生成完成。核对后应用，或继续修改。');
- }catch(e){status('生成失败：'+(e?.message??e));}finally{setBusy(false);}
+ }catch(e){status('生成失败：'+(e?.message??e));}finally{setBusy(false);if(target==='profile'&&mode==='create')el('gen').innerHTML='<i class="fa-solid fa-wand-magic-sparkles"></i> 生成';}
 }
 function open(kind){
  if(busy)return;
@@ -65,6 +65,8 @@ function open(kind){
  target=kind;origin=identity();original=read(kind==='profile'?'description_textarea':'firstmessage_textarea');originDescription=read('description_textarea');undo=null;
  el('title').textContent=kind==='profile'?'Char 人设生成器':'Char 开场白生成器';
  el('request').value='';el('refine').value='';el('result').value=original;el('resultBox').hidden=!original;el('raw').value='';el('rawBox').hidden=true;el('extensions').hidden=kind!=='profile';el('outNameWrap').hidden=kind!=='profile';el('outName').value=read('character_name_pole');el('useUser').checked=false;el('useWorld').checked=false;el('worldBox').hidden=true;el('worldName').value='';dialog.querySelectorAll('[data-cw-relation],[data-cw-body],[data-cw-nsfw]').forEach(x=>x.checked=false);
+ dialog.classList.toggle('cw-profile-mode',kind==='profile');
+ if(kind==='profile')dialog.append(el('genRow'));else genAnchor.after(el('genRow'));
  el('tabs').hidden=kind!=='profile';el('gen').innerHTML=kind==='profile'?'<i class="fa-solid fa-wand-magic-sparkles"></i> 生成':'一键生成';el('genRow').classList.toggle('cw-joint-gen',kind==='profile');el('apply').hidden=false;el('beforeBox').hidden=true;el('requestLabel').textContent='你的想法';
  if(kind==='profile'){const restore=lastProfile?.id===origin&&lastProfile.description===original;drafts=restore?lastProfile.drafts:{personal:{...blank(),result:original,name:read('character_name_pole')},npc:blank()};pane=restore?lastProfile.pane:'personal';if(restore)for(const [k,v] of lastProfile.selected)for(const input of dialog.querySelectorAll('[data-cw-'+k+']'))if(input.value===v)input.checked=true;renderPane();countNpc();}else{drafts=null;pane='personal';}
  status(kind==='profile'?'通用模式 · 默认不参考当前User及世界书。':'自动读取当前编辑中的Char，不读取聊天历史。');
@@ -73,6 +75,8 @@ function open(kind){
 function mountDialog(){
  dialog=document.createElement('dialog');dialog.id='cw-dialog';
  dialog.innerHTML='<div class="cw-top"><strong id="cw-title"></strong><button type="button" id="cw-close" class="menu_button">关闭</button></div><div class="cw-body"><div id="cw-tabs" class="cw-tabs" hidden><button id="cw-personalTab" type="button" class="menu_button">Char · 个人</button><button id="cw-npcTab" type="button" class="menu_button">NPC · 关系人物</button></div><label><span id="cw-requestLabel">你的想法</span><textarea id="cw-request" class="text_pole" rows="4" placeholder="直接描述想要的人物或开场，留空可自由创作。"></textarea></label><details><summary>参考资料（选填）</summary><label class="cw-check"><input id="cw-useUser" type="checkbox">参考当前 User</label><label class="cw-check"><input id="cw-useWorld" type="checkbox">参考指定世界书</label><div id="cw-worldBox" hidden><input id="cw-worldName" class="text_pole" list="cw-worldList" placeholder="输入准确世界书文件名"><datalist id="cw-worldList"></datalist></div></details><div id="cw-extensions"><section id="cw-personalOptions" class="cw-section"><strong>个人扩展</strong>'+chipGroup('身体设定','data-cw-body',bodyGroups)+chipGroup('NSFW','data-cw-nsfw',nsfwGroups)+'</section><section id="cw-npcOptions" class="cw-section"><div class="cw-section-head"><strong>关系人物</strong><small id="cw-npcCount">已选 0 项</small></div>'+npcGroups.map(([title,items])=>chipGroup(title,'data-cw-relation',items)).join('')+'</section></div><div id="cw-genRow"><button type="button" id="cw-gen" class="menu_button cw-main">一键生成</button></div><p id="cw-status" aria-live="polite"></p><div id="cw-resultBox" hidden><label id="cw-outNameWrap">角色姓名（可编辑）<input id="cw-outName" class="text_pole"></label><label>生成结果（可直接编辑）<textarea id="cw-result" class="text_pole" rows="12"></textarea></label><label>补充或润色意见<textarea id="cw-refine" rows="3" class="text_pole" placeholder="其他内容不变，增加……"></textarea></label><div class="cw-grid"><button id="cw-refineBtn" type="button" class="menu_button">继续完善</button><button id="cw-undo" type="button" class="menu_button">撤销上次生成</button><button id="cw-diff" type="button" class="menu_button">查看修改前</button><button id="cw-copy" type="button" class="menu_button">复制</button></div><details id="cw-beforeBox" hidden><summary>修改前原文</summary><textarea id="cw-before" readonly rows="7" class="text_pole"></textarea></details><button type="button" id="cw-apply" class="menu_button cw-main">应用到当前编辑框</button></div><details id="cw-rawBox" hidden><summary>原始响应（排错）</summary><textarea id="cw-raw" readonly rows="4" class="text_pole"></textarea></details></div>';
+ const body=dialog.querySelector('.cw-body');dialog.insertBefore(el('tabs')||dialog.querySelector('#cw-tabs'),body);
+ genAnchor=document.createComment('cw-greeting-generate-position');dialog.querySelector('#cw-genRow').before(genAnchor);
  document.body.append(dialog);
  dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
  el('close').onclick=()=>{if(!busy)dialog.close();};

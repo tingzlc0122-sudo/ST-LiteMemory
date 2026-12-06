@@ -16,7 +16,9 @@ const candidates=explicit?[path.resolve(explicit)]:[path.join(root,'public/scrip
 if(candidates.length!==1)throw Error('需要唯一的原 Persona Weaver 目录，找到 '+candidates.length+' 个。可使用 --user-plugin /完整目录 指定。');
 const user=candidates[0],char=path.join(path.dirname(user),'ST-CharWeaver');
 const original=fs.readFileSync(path.join(user,'index.js'),'utf8').replace(/\r\n/g,'\n'),oldManifest=fs.readFileSync(path.join(user,'manifest.json'),'utf8');
-const patched=patchUser(original,oldManifest);
+const installedManifest=JSON.parse(oldManifest);
+const userAlreadyCurrent=installedManifest.name==='st-persona-weaver'&&installedManifest.version==='3.5.0'&&original.includes('function pwLocalSplitJoint(')&&original.includes('const CURRENT_VERSION = "3.5.0";');
+const patched=userAlreadyCurrent?{source:original,manifest:oldManifest}:patchUser(original,oldManifest);
 const srcChar=path.join(here,'ST-CharWeaver');
 for(const f of ['manifest.json','index.js','style.css','core.mjs'])if(!exist(path.join(srcChar,f)))throw Error('安装包缺少 '+f);
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'pw-upgrade-'));
@@ -48,7 +50,7 @@ try{
  try{
   if(!charExists){fs.mkdirSync(char);charCreated=true;}
   for(const f of charFiles)fs.copyFileSync(path.join(srcChar,f),path.join(char,f));
-  for(const [f,t] of [['index.js',patched.source],['manifest.json',patched.manifest]]){const dst=path.join(user,f);fs.writeFileSync(dst+'.pw-upgrade-tmp',t);fs.renameSync(dst+'.pw-upgrade-tmp',dst);}
+  if(!userAlreadyCurrent)for(const [f,t] of [['index.js',patched.source],['manifest.json',patched.manifest]]){const dst=path.join(user,f);fs.writeFileSync(dst+'.pw-upgrade-tmp',t);fs.renameSync(dst+'.pw-upgrade-tmp',dst);}
  }catch(e){
   for(const f of ['index.js','manifest.json'])fs.copyFileSync(path.join(backup,f),path.join(user,f));
   if(charCreated)fs.rmSync(char,{recursive:true,force:true});

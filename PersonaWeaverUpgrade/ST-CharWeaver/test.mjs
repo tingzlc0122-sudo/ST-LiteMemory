@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {bodyGroups,nsfwGroups,buildRequest,buildJointRequest,splitJoint,buildNpcRevision,buildJointRevision,splitJointRevision,extractResult,profileName} from './core.mjs';
+import {bodyGroups,nsfwGroups,buildRequest,buildJointRequest,splitJoint,buildNpcRevision,buildJointRevision,splitJointRevision,extractResult,profileName,cwWorldName,cwParseWorldEntries,cwBuildWorldRequest} from './core.mjs';
 const a={target:'profile',mode:'create',request:'退休老师',useUser:false,useWorld:false,relations:['朋友']};
 assert.deepEqual(JSON.parse(buildRequest(a,{user:'PRIVATE',world:'PRIVATE'}).prompt).references,{});
 assert.deepEqual(JSON.parse(buildRequest({...a,useUser:true},{user:'U',world:'W'}).prompt).references,{user:'U'});
@@ -46,4 +46,11 @@ assert.match(linked.systemPrompt,/保持人物身份、关系、已发生事件/
 assert.equal(JSON.parse(buildRequest({target:'greeting',mode:'create',request:'独立故事',charProfile:'角色资料'},{greeting:{number:6,text:'不得自动传入'}}).prompt).references.greeting,undefined);
 assert.throws(()=>buildRequest({target:'greeting',mode:'create',charProfile:'角色资料',useGreetingRef:true},{}));
 assert.equal(JSON.parse(buildRequest({...a,useGreetingRef:true},{greeting:{number:1,text:'不适用于人设'}}).prompt).references.greeting,undefined);
+assert.equal(cwWorldName('空',[]),'空');
+assert.equal(cwWorldName('空',['空','空 (2)']),'空 (3)');
+assert.deepEqual(cwParseWorldEntries('[{"name":"意识转移","keys":["载体"],"content":"转移条件"}]'),[{name:'意识转移',keys:['载体'],content:'转移条件',selected:true}]);
+assert.throws(()=>cwParseWorldEntries('[{"name":"x","keys":[],"content":"x"}]'));
+assert.throws(()=>cwParseWorldEntries('[{"name":"x","keys":["x"],"content":"x"},{"name":"X","keys":["y"],"content":"y"}]'));
+assert.equal(JSON.parse(cwBuildWorldRequest({categories:['世界规则'],references:{greeting:{number:6,text:'前情'}}}).prompt).references.greeting.number,6);
+assert.throws(()=>cwBuildWorldRequest({categories:[]}));
 console.log('Char core tests passed');

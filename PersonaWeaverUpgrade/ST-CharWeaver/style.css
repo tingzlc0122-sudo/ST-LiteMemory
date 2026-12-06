@@ -38,3 +38,8 @@
 #cw-dialog .cw-npc-options{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
 #cw-dialog .cw-npc-options label.cw-chip span{padding:4px 6px!important;font-size:.79em!important;min-height:25px!important;white-space:nowrap;background:rgba(128,128,128,.09)}
 #cw-dialog .cw-npc-options label.cw-chip input:checked+span{background:var(--SmartThemeQuoteColor,#888);color:var(--SmartThemeBlurTintColor,#222);border-color:var(--SmartThemeQuoteColor,#888)}
+
+#cw-dialog.cw-profile-mode>#cw-genRow{justify-content:center!important;align-items:center!important}
+#cw-dialog.cw-profile-mode>#cw-genRow #cw-gen{display:inline-flex!important;justify-content:center!important;align-items:center!important;gap:7px!important;width:72%!important;min-width:0!important;max-width:360px!important;min-height:36px!important;box-sizing:border-box!important;margin:0 auto!important;border-radius:8px!important;background:var(--SmartThemeQuoteColor,#cec3eb)!important;color:var(--pw-action-ink,#000)!important}
+#cw-dialog.cw-profile-mode #cw-refineBtn{background:var(--SmartThemeQuoteColor,#cec3eb)!important;color:var(--pw-action-ink,#000)!important}
+#cw-dialog.cw-profile-mode #cw-gen i,#cw-dialog.cw-profile-mode #cw-refineBtn i{color:inherit!important}

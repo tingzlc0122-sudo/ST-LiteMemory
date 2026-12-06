@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {bodyGroups,nsfwGroups,buildRequest,buildJointRequest,splitJoint,buildNpcRevision,extractResult,profileName} from './core.mjs';
+import {bodyGroups,nsfwGroups,buildRequest,buildJointRequest,splitJoint,buildNpcRevision,buildJointRevision,splitJointRevision,extractResult,profileName} from './core.mjs';
 const a={target:'profile',mode:'create',request:'退休老师',useUser:false,useWorld:false,relations:['朋友']};
 assert.deepEqual(JSON.parse(buildRequest(a,{user:'PRIVATE',world:'PRIVATE'}).prompt).references,{});
 assert.deepEqual(JSON.parse(buildRequest({...a,useUser:true},{user:'U',world:'W'}).prompt).references,{user:'U'});
@@ -17,4 +17,9 @@ assert.deepEqual(splitJoint('<<<CHAR>>>\n姓名: 林青\n<<<NPC>>>\n姓名: 林�
 assert.deepEqual(splitJoint('<<<CHAR>>>\n姓名: 林青\n<<<NPC>>>\n无\n<<<END>>>'),{personal:'姓名: 林青',npc:''});
 assert.throws(()=>splitJoint('<<<CHAR>>>\n姓名: 林青'));
 assert.equal(JSON.parse(buildNpcRevision({...a,mode:'refine',previous:'姓名: 林父',personalProfile:'姓名: 林青'},{}).prompt).personalProfile,'姓名: 林青');
+const base={personal:'姓名: 林青',npc:'姓名: 林父'};
+assert.deepEqual(splitJointRevision('<<<CHAR>>>\n<<<KEEP>>>\n<<<NPC>>>\n姓名: 林父\n职业: 教师\n<<<END>>>',base),{personal:base.personal,npc:'姓名: 林父\n职业: 教师'});
+assert.deepEqual(splitJointRevision('<<<CHAR>>>\n姓名: 林青\n职业: 教师\n<<<NPC>>>\n<<<KEEP>>>\n<<<END>>>',base),{personal:'姓名: 林青\n职业: 教师',npc:base.npc});
+assert.throws(()=>splitJointRevision('<<<CHAR>>>\n<<<KEEP>>>',base));
+assert.deepEqual(JSON.parse(buildJointRevision({...a,request:'父亲改为教师',previousPersonal:base.personal,previousNpc:base.npc}).prompt).previous,base);
 console.log('Char core tests passed');

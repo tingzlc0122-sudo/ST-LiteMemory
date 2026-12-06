@@ -76,8 +76,8 @@ function mountDialog(){
 function mountButtons(){
  for(const [field,kind,label] of [['description_textarea','profile','生成人设'],['firstmessage_textarea','greeting','生成开场白']]){
   if($id('cw-entry-'+kind))continue;
-  const area=$id(field),host=area?.previousElementSibling;if(!area||!host||!area.closest('#rm_ch_create_block'))continue;
-  const b=document.createElement('button');b.id='cw-entry-'+kind;b.type='button';b.className='menu_button cw-entry';b.textContent=label;b.onclick=e=>{e.preventDefault();e.stopPropagation();open(kind);};host.append(b);
+  const area=$id(field),header=area?.previousElementSibling,host=header?.querySelector('.flex-container.alignitemscenter')||header;if(!area||!host||!area.closest('#rm_ch_create_block'))continue;
+  const b=document.createElement('button');b.id='cw-entry-'+kind;b.type='button';b.className='menu_button menu_button_icon cw-entry fa-solid fa-wand-magic-sparkles';b.title=label;b.setAttribute('aria-label',label);b.onclick=e=>{e.preventDefault();e.stopPropagation();open(kind);};host.append(b);
  }
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountButtons,{once:true});else mountButtons();

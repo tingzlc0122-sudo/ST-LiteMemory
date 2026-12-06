@@ -11,3 +11,15 @@
 #cw-dialog .cw-check{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;gap:6px!important;margin:0!important;text-align:left!important;min-width:0!important;font-size:.9em!important}
 #cw-dialog .cw-check input{flex:0 0 17px!important;width:17px!important;height:17px!important;margin:0!important}
 #cw-dialog .cw-grid{gap:6px!important;align-items:center!important}#cw-dialog summary{text-align:left!important;font-weight:600;cursor:pointer;padding:4px 0}#cw-dialog .cw-body{min-height:0!important;gap:8px!important}#cw-dialog textarea{min-height:72px;max-height:42dvh;overflow-y:auto!important}
+
+#cw-dialog .cw-tabs{display:flex;gap:6px;flex:0 0 auto}#cw-dialog .cw-tabs button{flex:1 1 0!important;min-width:0!important;width:auto!important;white-space:nowrap!important;font-size:.88em!important;opacity:.7}#cw-dialog .cw-tabs .cw-active{opacity:1;background:var(--SmartThemeQuoteColor,#888);color:var(--SmartThemeBlurTintColor,#222);font-weight:650}
+#cw-dialog .cw-section{display:flex;flex-direction:column;gap:7px;min-width:0;text-align:left}
+#cw-dialog .cw-section-head{display:flex;justify-content:space-between;align-items:center;gap:8px}#cw-dialog .cw-section-head small{opacity:.65}
+#cw-dialog .cw-group{border:0;padding:0!important;margin:0!important;border-radius:7px;background:rgba(128,128,128,.09)}#cw-dialog .cw-group summary{padding:9px!important;font-size:.95em;cursor:pointer}
+#cw-dialog .cw-chips{display:flex;flex-wrap:wrap;gap:5px;padding:0 8px 8px}
+#cw-dialog label.cw-chip{display:inline-flex!important;position:relative;flex-direction:row!important;align-items:center!important;width:auto!important;min-width:0!important;max-width:100%;margin:0!important;padding:0!important;cursor:pointer}
+#cw-dialog label.cw-chip input{position:absolute!important;opacity:0!important;width:1px!important;height:1px!important;margin:0!important;pointer-events:none}
+#cw-dialog label.cw-chip span{display:block;border:1px solid var(--SmartThemeBorderColor,#666);border-radius:6px;padding:5px 9px;font-size:.86em;line-height:1.35}
+#cw-dialog label.cw-chip input:checked+span{background:var(--SmartThemeQuoteColor,#888);color:var(--SmartThemeBlurTintColor,#222);font-weight:650}
+#cw-dialog label.cw-chip input:focus-visible+span{outline:2px solid currentColor}
+#cw-dialog .cw-joint-gen{display:flex;justify-content:flex-end}#cw-dialog .cw-joint-gen #cw-gen{width:auto!important;min-width:76px!important;min-height:32px!important;flex:0 0 auto!important;white-space:nowrap!important;padding:6px 12px!important}

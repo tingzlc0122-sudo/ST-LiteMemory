@@ -9,10 +9,29 @@ let pane='personal',drafts=null,lastProfile=null,genAnchor=null;
 const blank=()=>({request:'',result:'',refine:'',undo:null});
 function storePane(){if(target!=='profile'||!drafts)return;const d=drafts[pane];d.request=el('request').value;d.result=el('result').value;d.refine=el('refine').value;if(pane==='personal')d.name=el('outName').value;}
 function renderPane(){if(target!=='profile'||!drafts)return;const d=drafts[pane],npc=pane==='npc';el('personalTab').classList.toggle('cw-active',!npc);el('npcTab').classList.toggle('cw-active',npc);el('personalOptions').hidden=npc;el('npcOptions').hidden=!npc;el('requestLabel').textContent=npc?'补充要求':'个人设定';el('request').placeholder=npc?'例如：父母都是医生……':'描述人物身份、性格、外貌、经历……';el('request').value=d.request;el('result').value=d.result;el('refine').value=d.refine;el('resultBox').hidden=!d.result;el('outNameWrap').hidden=npc;el('apply').hidden=npc;el('outName').value=drafts.personal.name||'';el('beforeBox').hidden=true;}
-function switchPane(next){if(busy||target!=='profile'||pane===next)return;storePane();pane=next;renderPane();dialog.querySelector('.cw-body').scrollTop=0;}
+function switchPane(next){if(busy||target!=='profile'||pane===next)return;storePane();pane=next;renderPane();dialog.querySelector('.cw-body').scrollTop=0;requestAnimationFrame(()=>pwActionContrast(dialog,'#cw-gen,#cw-refineBtn'));}
 function countNpc(){el('npcCount').textContent='已选 '+dialog.querySelectorAll('[data-cw-relation]:checked').length+' 项';}
 function chipGroup(title,attr,items){return '<details class="cw-group"><summary>'+title+'</summary><div class="cw-chips">'+items.map(t=>'<label class="cw-chip"><input type="checkbox" '+attr+' value="'+t+'"><span>'+t+'</span></label>').join('')+'</div></details>';}
 function npcRow(title,items){return '<div class="cw-npc-row"><span class="cw-npc-label">'+title+'</span><div class="cw-npc-options">'+items.map(t=>'<label class="cw-chip"><input type="checkbox" data-cw-relation value="'+t+'"><span>'+t+'</span></label>').join('')+'</div></div>';}
+function pwActionContrast(root,selector){
+ if(!root)return;
+ for(const node of root.querySelectorAll(selector)){
+  const color=getComputedStyle(node).backgroundColor;
+  const values=color.match(/[\d.]+/g)?.map(Number);
+  if(!values||values.length<3)continue;
+  let rgb=values.slice(0,3);
+  if(color.startsWith('color(srgb'))rgb=rgb.map(x=>x*255);
+  const a=values.length>3?values[3]:1;
+  if(a<1){
+   let p=node.parentElement,back=[255,255,255];
+   while(p){const v=getComputedStyle(p).backgroundColor.match(/[\d.]+/g)?.map(Number);if(v?.length>=3&&(v[3]??1)>.95){back=v.slice(0,3);break;}p=p.parentElement;}
+   rgb=rgb.map((x,i)=>x*a+back[i]*(1-a));
+  }
+  const lum=rgb.map(x=>{x=Math.max(0,Math.min(255,x))/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4;});
+  const L=.2126*lum[0]+.7152*lum[1]+.0722*lum[2];
+  node.style.setProperty('--pw-action-ink',L>.179?'#000':'#fff');
+ }
+}
 function status(s){el('status').textContent=s;}
 function setBusy(v){busy=v;dialog.querySelectorAll('button,input,textarea,select').forEach(x=>x.disabled=v);}
 function writeNative(id,text){const n=$id(id);if(!n)throw Error('找不到酒馆编辑框：'+id);n.value=text;n.dispatchEvent(new Event('input',{bubbles:true}));n.dispatchEvent(new Event('change',{bubbles:true}));}
@@ -54,7 +73,7 @@ async function generate(mode){
   if(target==='profile'){
    if(joint){for(const k of ['personal','npc']){drafts[k].undo=drafts[k].result;drafts[k].result=result[k];drafts[k].refine='';}drafts.personal.name=profileName(result.personal)||read('character_name_pole');}
    else{drafts[pane].undo=prev;drafts[pane].result=result;if(pane==='personal')drafts.personal.name=profileName(result)||read('character_name_pole');}
-   renderPane();
+   renderPane();requestAnimationFrame(()=>pwActionContrast(dialog,'#cw-gen,#cw-refineBtn'));
   }else{undo=prev;el('result').value=result;el('resultBox').hidden=false;}
   status('生成完成。核对后应用，或继续修改。');
  }catch(e){status('生成失败：'+(e?.message??e));}finally{setBusy(false);if(target==='profile'&&mode==='create')el('gen').innerHTML='<i class="fa-solid fa-wand-magic-sparkles"></i> 生成';}
@@ -72,6 +91,7 @@ function open(kind){
  if(kind==='profile'){const restore=lastProfile?.id===origin&&lastProfile.description===original;drafts=restore?lastProfile.drafts:{personal:{...blank(),result:original,name:read('character_name_pole')},npc:blank()};pane=restore?lastProfile.pane:'personal';if(restore)for(const [k,v] of lastProfile.selected)for(const input of dialog.querySelectorAll('[data-cw-'+k+']'))if(input.value===v)input.checked=true;renderPane();countNpc();}else{drafts=null;pane='personal';}
  status(kind==='profile'?'通用模式 · 默认不参考当前User及世界书。':'自动读取当前编辑中的Char，不读取聊天历史。');
  dialog.showModal();
+ if(kind==='profile')requestAnimationFrame(()=>pwActionContrast(dialog,'#cw-gen,#cw-refineBtn'));
 }
 function mountDialog(){
  dialog=document.createElement('dialog');dialog.id='cw-dialog';
@@ -79,6 +99,8 @@ function mountDialog(){
  const body=dialog.querySelector('.cw-body');dialog.insertBefore(el('tabs')||dialog.querySelector('#cw-tabs'),body);
  genAnchor=document.createComment('cw-greeting-generate-position');dialog.querySelector('#cw-genRow').before(genAnchor);
  document.body.append(dialog);
+ const refreshAction=()=>{if(dialog.open&&target==='profile')requestAnimationFrame(()=>pwActionContrast(dialog,'#cw-gen,#cw-refineBtn'));};
+ const themeObserver=new MutationObserver(refreshAction);themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['class','style','data-theme']});themeObserver.observe(document.body,{attributes:true,attributeFilter:['class','style','data-theme']});themeObserver.observe(document.head,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['href','media','disabled','class']});
  dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
  el('close').onclick=()=>{if(!busy)dialog.close();};
  el('useWorld').onchange=()=>{el('worldBox').hidden=!el('useWorld').checked;if(el('useWorld').checked)void listWorlds();};

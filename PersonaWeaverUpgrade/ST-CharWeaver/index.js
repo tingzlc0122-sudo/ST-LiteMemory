@@ -165,8 +165,15 @@ function open(kind){
  if(kind==='profile')cwRefreshFlow();
  if(kind==='profile')requestAnimationFrame(()=>pwActionContrast(dialog,'#cw-gen,#cw-refineBtn'));
 }
+// ST closes unpinned drawers on bubbling touchstart/mousedown outside a drawer.
+function cwShieldDrawerEvents(root){
+ for(const type of ['touchstart','touchend','mousedown','mouseup','pointerdown','pointerup','click','dblclick','contextmenu']){
+  root.addEventListener(type,e=>e.stopPropagation());
+ }
+}
+
 function mountDialog(){
- dialog=document.createElement('dialog');dialog.id='cw-dialog';
+ dialog=document.createElement('dialog');dialog.id='cw-dialog';cwShieldDrawerEvents(dialog);
  dialog.innerHTML='<div class="cw-top"><strong id="cw-title"></strong><button type="button" id="cw-close" class="menu_button">关闭</button></div><div class="cw-body"><div id="cw-tabs" class="cw-tabs" hidden><button id="cw-personalTab" type="button" class="menu_button">Char · 个人</button><button id="cw-npcTab" type="button" class="menu_button">NPC · 关系人物</button></div><label><span id="cw-requestLabel">你的想法</span><textarea id="cw-request" class="text_pole" rows="4" placeholder="直接描述想要的人物或开场，留空可自由创作。"></textarea></label><details><summary>参考资料（选填）</summary><label class="cw-check"><input id="cw-useUser" type="checkbox">参考当前 User</label><label class="cw-check"><input id="cw-useWorld" type="checkbox">参考指定世界书</label><div id="cw-worldBox" hidden><input id="cw-worldName" class="text_pole" list="cw-worldList" placeholder="输入准确世界书文件名"><datalist id="cw-worldList"></datalist></div></details><div id="cw-extensions"><section id="cw-personalOptions" class="cw-section"><strong>个人扩展</strong>'+chipGroup('身体设定','data-cw-body',bodyGroups)+chipGroup('NSFW','data-cw-nsfw',nsfwGroups)+'</section><section id="cw-npcOptions" class="cw-section"><div class="cw-section-head"><strong>关系人物</strong><small id="cw-npcCount">已选 0 项</small></div>'+npcGroups.map(([title,items],i)=>npcRow(['家庭','社会','情感','敌对','其他'][i],items)).join('')+'</section></div><div id="cw-genRow"><button type="button" id="cw-gen" class="menu_button cw-main">一键生成</button></div><p id="cw-status" aria-live="polite"></p><div id="cw-resultBox" hidden><label id="cw-outNameWrap">角色姓名（可编辑）<input id="cw-outName" class="text_pole"></label><label>生成结果（可直接编辑）<textarea id="cw-result" class="text_pole" rows="12"></textarea></label><label id="cw-refineLabel" for="cw-refine">补充或润色意见<textarea id="cw-refine" rows="3" class="text_pole" placeholder="其他内容不变，增加……"></textarea></label><div class="cw-grid" id="cw-refineTools"><button id="cw-refineBtn" type="button" class="menu_button">继续完善</button><button id="cw-undo" type="button" class="menu_button">撤销上次生成</button><button id="cw-diff" type="button" class="menu_button">查看修改前</button><button id="cw-copy" type="button" class="menu_button">复制</button></div><details id="cw-beforeBox" hidden><summary>修改前原文</summary><textarea id="cw-before" readonly rows="7" class="text_pole"></textarea></details><button type="button" id="cw-apply" class="menu_button cw-main">应用到当前编辑框</button></div><details id="cw-rawBox" hidden><summary>原始响应（排错）</summary><textarea id="cw-raw" readonly rows="4" class="text_pole"></textarea></details></div>';
  const body=dialog.querySelector('.cw-body');dialog.insertBefore(el('tabs')||dialog.querySelector('#cw-tabs'),body);
  genAnchor=document.createComment('cw-greeting-generate-position');dialog.querySelector('#cw-genRow').before(genAnchor);
@@ -216,6 +223,7 @@ async function greetingEditor(){
  return {st,creating,id,card,key:creating?'new:'+read('character_name_pole'):'card:'+card.avatar,avatar:card?.avatar,first:read('firstmessage_textarea'),alts:[...(creating?st.create_save.alternate_greetings??[]:card.data?.alternate_greetings??[])].map(String)};
 }
 function greetingSlots(editor){return [editor.first,...editor.alts];}
+function greetingReferenceOptions(slots,index){return slots.map((text,i)=>({index:i,text:String(text??'')})).filter(x=>x.index!==index&&x.text.trim());}
 function greetingNext(slots){const i=slots.findIndex(x=>!String(x).trim());return i<0?slots.length:i;}
 function greetingDraft(slots,index,text){
  if(!Number.isInteger(index)||index<0||index>slots.length)throw Error('开场白位置无效。');
@@ -300,8 +308,8 @@ async function openGreeting(){
  if(busy||greetingOverlay)return;
  let editor;try{editor=await greetingEditor();}catch(e){globalThis.toastr?.error(e.message);return;}
  if(greetingOverlay)return;
- const root=document.createElement('div');root.id='cwg-overlay';
- root.innerHTML='<div class="cwg-panel" role="dialog" aria-label="Char 开场白生成器" aria-modal="true"><header class="cwg-head"><strong>Char 开场白生成器</strong><button type="button" data-g="close" class="cwg-btn cwg-close" aria-label="关闭">关闭</button></header><div class="cwg-body"><section class="cwg-section"><div class="cwg-label">开场白设定</div><label>选择开场白<select data-g="slot"></select></label><label>关联预设<select data-g="preset"><option value="current">当前酒馆预设</option><option value="none">不引用预设</option></select></label><label>你的想法<textarea data-g="request" rows="4" placeholder="描述开场情境、关系、视角、文风或其他要求……"></textarea></label><details><summary>参考资料（选填）</summary><label class="cwg-check"><input type="checkbox" data-g="user">参考当前 User</label><label class="cwg-check"><input type="checkbox" data-g="world">参考指定世界书</label><input data-g="worldName" list="cwg-worlds" placeholder="输入世界书名称" hidden><datalist id="cwg-worlds"></datalist></details></section><button type="button" data-g="gen" class="cwg-btn cwg-main"><i class="fa-solid fa-wand-magic-sparkles"></i> 生成</button><section class="cwg-section"><div class="cwg-label" data-g="resultTitle">生成结果</div><textarea data-g="result" placeholder="生成结果将在这里显示，可直接修改。"></textarea><div class="cwg-refine"><textarea data-g="refine" rows="2" placeholder="输入润色意见……"></textarea><button type="button" class="cwg-btn cwg-main" data-g="polish">润色</button></div><div class="cwg-actions"><button type="button" class="cwg-btn" data-g="undo">撤销</button><button type="button" class="cwg-btn" data-g="copy">复制</button><button type="button" class="cwg-btn cwg-main" data-g="save">保存开场白</button><button type="button" class="cwg-btn cwg-main" data-g="next">下一个</button></div><p data-g="status" aria-live="polite"></p></section></div></div>';
+ const root=document.createElement('div');root.id='cwg-overlay';cwShieldDrawerEvents(root);
+ root.innerHTML='<div class="cwg-panel" role="dialog" aria-label="Char 开场白生成器" aria-modal="true"><header class="cwg-head"><strong>Char 开场白生成器</strong><button type="button" data-g="close" class="cwg-btn cwg-close" aria-label="关闭">关闭</button></header><div class="cwg-body"><section class="cwg-section"><div class="cwg-label">开场白设定</div><label>选择开场白<select data-g="slot"></select></label><label>关联预设<select data-g="preset"><option value="current">当前酒馆预设</option><option value="none">不引用预设</option></select></label><label>你的想法<textarea data-g="request" rows="4" placeholder="描述开场情境、关系、视角、文风或其他要求……"></textarea></label><details><summary>参考资料（选填）</summary><label class="cwg-check"><input type="checkbox" data-g="user">参考当前 User</label><label class="cwg-check"><input type="checkbox" data-g="world">参考指定世界书</label><input data-g="worldName" list="cwg-worlds" placeholder="输入世界书名称" hidden><datalist id="cwg-worlds"></datalist><label class="cwg-check"><input type="checkbox" data-g="greetingRef">参考指定开场白</label><select data-g="greetingRefSlot" aria-label="选择参考开场白" hidden></select></details></section><button type="button" data-g="gen" class="cwg-btn cwg-main"><i class="fa-solid fa-wand-magic-sparkles"></i> 生成</button><section class="cwg-section"><div class="cwg-label" data-g="resultTitle">生成结果</div><textarea data-g="result" placeholder="生成结果将在这里显示，可直接修改。"></textarea><div class="cwg-refine"><textarea data-g="refine" rows="2" placeholder="输入润色意见……"></textarea><button type="button" class="cwg-btn cwg-main" data-g="polish">润色</button></div><div class="cwg-actions"><button type="button" class="cwg-btn" data-g="undo">撤销</button><button type="button" class="cwg-btn" data-g="copy">复制</button><button type="button" class="cwg-btn cwg-main" data-g="save">保存开场白</button><button type="button" class="cwg-btn cwg-main" data-g="prev">上一个</button><button type="button" class="cwg-btn cwg-main" data-g="next">下一个</button></div><p data-g="status" aria-live="polite"></p></section></div></div>';
  greetingOverlay=root;const releaseViewport=mountGreetingOverlay(root);
  const q=k=>root.querySelector('[data-g="'+k+'"]'), note=s=>q('status').textContent=s;
  let slots=greetingSlots(editor),index=greetingNext(slots),running=false;
@@ -311,7 +319,7 @@ async function openGreeting(){
  if(Number.isInteger(saved?.index)&&saved.index>=0&&saved.index<=slots.length)index=saved.index;
  let preset=saved?.preset??'current';
  const cache=()=>cwDraftWrite('greeting',editor.key,{baseline:JSON.stringify(slots),work:[...work.entries()],index,preset:q('preset').value,refs:{user:q('user').checked,world:q('world').checked,worldName:q('worldName').value}});
- function remember(){work.set(index,{request:q('request').value,result:q('result').value,refine:q('refine').value,undo:work.get(index)?.undo??null});cache();}
+ function remember(){const old=work.get(index)??{};work.set(index,{...old,request:q('request').value,result:q('result').value,refine:q('refine').value,undo:old.undo??null,greetingRef:q('greetingRef').checked,greetingRefSlot:q('greetingRefSlot').value});cache();}
  function draw(){
   q('slot').replaceChildren();
   const count=Math.max(1,slots.length+(slots.every(x=>String(x).trim())?1:0),index+1);
@@ -319,9 +327,18 @@ async function openGreeting(){
   q('slot').value=String(index);
   const d=work.get(index);q('request').value=d?.request??'';q('result').value=d?.result??slots[index]??'';q('refine').value=d?.refine??'';
   q('resultTitle').textContent='开场白 '+(index+1)+' · 生成结果';
+  drawGreetingReference(d);
+  q('prev').disabled=index===0;
   q('result').scrollTop=0;
  }
- function setRunning(v){running=v;root.querySelectorAll('button,select,input,textarea').forEach(n=>n.disabled=v);}
+ function drawGreetingReference(d){
+  const select=q('greetingRefSlot');select.replaceChildren();
+  const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='请选择已保存的开场白';select.append(placeholder);
+  for(const item of greetingReferenceOptions(slots,index)){const option=document.createElement('option');option.value=String(item.index);option.textContent='开场白 '+(item.index+1)+' · 已保存';select.append(option);}
+  q('greetingRef').checked=Boolean(d?.greetingRef);select.hidden=!q('greetingRef').checked;
+  select.value=[...select.options].some(o=>o.value===String(d?.greetingRefSlot??''))?String(d?.greetingRefSlot??''):'';
+ }
+ function setRunning(v){running=v;root.querySelectorAll('button,select,input,textarea').forEach(n=>n.disabled=v);if(!v)q('prev').disabled=index===0;}
  const flush=()=>{if(root.isConnected)remember();};
  const onHidden=()=>{if(document.hidden)flush();};window.addEventListener('pagehide',flush);document.addEventListener('visibilitychange',onHidden);
  function close(){if(running)return;remember();releaseViewport();root.remove();greetingOverlay=null;document.removeEventListener('keydown',escape);window.removeEventListener('pagehide',flush);document.removeEventListener('visibilitychange',onHidden);}
@@ -329,7 +346,10 @@ async function openGreeting(){
  document.addEventListener('keydown',escape);
  q('close').onclick=close;
  q('slot').onchange=()=>{const next=Number(q('slot').value);remember();index=next;draw();cache();note('');};
+ q('prev').onclick=()=>{if(running||index===0)return;remember();index-=1;draw();cache();note('');};
  q('next').onclick=()=>{if(running)return;if(index>=slots.length){note('当前是最后一条未保存的开场白，请先保存再进入下一条。');return;}remember();index+=1;draw();cache();note('');};
+ q('greetingRef').onchange=()=>{q('greetingRefSlot').hidden=!q('greetingRef').checked;remember();};
+ q('greetingRefSlot').onchange=remember;
  q('preset').onchange=cache;
  root.addEventListener('input',e=>{if(['request','result','refine','worldName'].includes(e.target.dataset.g))remember();});
  q('user').onchange=cache;
@@ -340,14 +360,15 @@ async function openGreeting(){
   if(mode==='refine'&&(!prior.trim()||!q('refine').value.trim())){note('请先填写结果和润色意见。');return;}
   const profile=profileRef();if(!profile.trim()){note('请先填写当前角色人设。');return;}
   const selected=q('preset').value,reqText=q(mode==='refine'?'refine':'request').value.trim();
-  const useUser=q('user').checked,useWorld=q('world').checked,worldName=q('worldName').value.trim();
+  const useUser=q('user').checked,useWorld=q('world').checked,worldName=q('worldName').value.trim(),useGreetingRef=q('greetingRef').checked,refSlot=q('greetingRefSlot').value;
   setRunning(true);note(mode==='refine'?'正在润色……':'正在生成……');
   try{
-   if((await greetingEditor()).key!==editor.key)throw Error('当前角色已改变。');
-   const refs={};if(useUser){refs.user=read('persona_description')||ctx()?.powerUserSettings?.persona_description;if(!refs.user)throw Error('当前 User 没有人设。');}
+   const live=await greetingEditor();if(live.key!==editor.key)throw Error('当前角色已改变。');
+   const refs={};
+   if(useGreetingRef){const reference=greetingReferenceOptions(greetingSlots(live),index).find(x=>String(x.index)===refSlot);if(!reference)throw Error('请选择有效的已保存开场白作为参考。');refs.greeting={number:reference.index+1,text:reference.text};}if(useUser){refs.user=read('persona_description')||ctx()?.powerUserSettings?.persona_description;if(!refs.user)throw Error('当前 User 没有人设。');}
    if(useWorld){if(!worldName)throw Error('请选择世界书。');const w=await import('/scripts/world-info.js');const book=await w.loadWorldInfo(worldName);refs.world=Object.values(book?.entries??{}).filter(e=>e&&e.disable!==true&&e.enabled!==false&&e.content).map(e=>e.content).join('\n\n');if(!refs.world)throw Error('没有可用的世界书条目。');}
    const style=await greetingPresetReference(selected);
-   const req=buildRequest({target:'greeting',mode,request:reqText,previous:prior,sceneBrief:q('request').value,styleReference:style,charProfile:profile,useUser,useWorld},refs);
+   const req=buildRequest({target:'greeting',mode,request:reqText,previous:prior,sceneBrief:q('request').value,styleReference:style,charProfile:profile,useUser,useWorld,useGreetingRef},refs);
    const raw=await request(req);
    const result=extractResult(raw,false);
    if((await greetingEditor()).key!==editor.key)throw Error('角色已变化，未覆盖草稿。');
@@ -373,7 +394,7 @@ function mountButtons(){
  for(const [field,kind,label] of [['description_textarea','profile','生成人设'],['firstmessage_textarea','greeting','生成开场白']]){
   if($id('cw-entry-'+kind))continue;
   const area=$id(field),header=area?.previousElementSibling,host=header?.querySelector('.flex-container.alignitemscenter')||header;if(!area||!host||!area.closest('#rm_ch_create_block'))continue;
-  const b=document.createElement('button');b.id='cw-entry-'+kind;b.type='button';b.className='menu_button menu_button_icon cw-entry fa-solid fa-wand-magic-sparkles';b.title=label;b.setAttribute('aria-label',label);b.onclick=e=>{e.preventDefault();e.stopPropagation();if(kind==='greeting')void openGreeting();else open(kind);};host.append(b);
+  const b=document.createElement('button');b.id='cw-entry-'+kind;b.type='button';b.className='menu_button menu_button_icon cw-entry fa-solid fa-wand-magic-sparkles';b.title=label;b.setAttribute('aria-label',label);cwShieldDrawerEvents(b);b.onclick=e=>{e.preventDefault();e.stopPropagation();if(kind==='greeting')void openGreeting();else open(kind);};host.append(b);
  }
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountButtons,{once:true});else mountButtons();

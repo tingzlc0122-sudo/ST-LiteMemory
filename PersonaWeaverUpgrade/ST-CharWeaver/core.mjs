@@ -34,3 +34,29 @@ export function extractResult(raw,profile){
  return s;
 }
 export function profileName(text){const m=String(text??'').match(/^[ \t]*(?:-[ \t]+)?(?:姓名|名字|角色名|name)[ \t]*[:：][ \t]*([^\r\n]+)$/mi);return m?m[1].trim().replace(/^["']|["']$/g,''):'';}
+
+export const npcGroups=[["家庭成员",["父亲","母亲","兄弟姐妹","其他亲属"]],["社会关系",["朋友","同事","上司","下属","同学"]],["情感关系",["现任","前任","情敌"]],["敌对关系",["仇敌","竞争对手"]],["其他",["自定义NPC","宠物"]]];
+
+export function buildJointRequest(o,refs={}){
+ const base=buildRequest({...o,target:'profile',mode:'create'},refs);
+ const payload=JSON.parse(base.prompt);
+ payload.request=o.request||'自由创作';payload.npcRequest=o.npcRequest||'';
+ base.prompt=JSON.stringify(payload);
+ base.systemPrompt+='\n同时生成 Char 个人档案与关系人物的独立档案，保持人物经历与关系事实一致。个人档案只保留必要关系事实，不嵌入 NPC 完整档案。按选定关系及 NPC 补充要求生成相关人物，各有独立姓名、身份、经历、性格和关系资料。无 NPC 要求时 NPC 部分填无。严格输出三个单独标记行 <<<CHAR>>>、<<<NPC>>>、<<<END>>>，其中分别放 Char YAML 与 NPC YAML。不要使用 Markdown 围栏或输出其他文字。';
+ return base;
+}
+export function splitJoint(raw){
+ const fence=String.fromCharCode(96).repeat(3);
+ let t=String(raw??'').trim().replace(/^<(?:think|thinking)>[\s\S]*?<\/(?:think|thinking)>\s*/i,'');
+ if(t.startsWith(fence))t=t.replace(/^.*?\n/,'').replace(new RegExp('\\n'+fence+'\\s*$'),'');
+ const m=t.match(/^\s*<<<CHAR>>>\s*\n([\s\S]*?)\n<<<NPC>>>\s*\n([\s\S]*?)\n<<<END>>>\s*$/);
+ if(!m||!m[1].trim()||!m[2].trim()||/<<<(?:CHAR|NPC|END)>>>/.test(m[1]+m[2]))throw Error('结果分区不完整，保留原结果。');
+ const personal=extractResult(m[1],true),npc=m[2].trim()==='无'?'':extractResult(m[2],true);
+ return {personal,npc};
+}
+export function buildNpcRevision(o,refs={}){
+ const r=buildRequest({...o,target:'profile',mode:'refine',body:[],nsfw:[]},refs);
+ const p=JSON.parse(r.prompt);p.personalProfile=o.personalProfile||'';delete p.name;
+ r.prompt=JSON.stringify(p);r.systemPrompt+='\n本次只修改 NPC 档案；个人档案只作为一致性参考，禁止返回或改写个人档案。保留所有未要求修改的 NPC 内容。';
+ return r;
+}

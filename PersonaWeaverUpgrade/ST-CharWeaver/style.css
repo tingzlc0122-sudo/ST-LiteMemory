@@ -121,3 +121,7 @@
 #cwg-overlay .cwg-body{display:flex!important;position:relative!important;flex-direction:column!important;flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:none!important;width:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y;transform:none!important;margin:0!important;padding:12px!important}
 #cwg-overlay .cwg-body>*{flex-shrink:0!important}
 #cwg-overlay .cwg-body textarea[data-g="result"]{height:clamp(160px,calc(var(--cwg-panel-height, 86vh) * .42),320px)!important;min-height:160px!important;max-height:320px!important;overflow-y:auto!important;overscroll-behavior-y:auto!important}
+
+/* Five compact controls; previous and next share the save theme. */
+#cwg-overlay .cwg-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.8fr) minmax(0,1.35fr) minmax(0,1.35fr)!important;gap:4px!important}
+#cwg-overlay .cwg-actions .cwg-btn{font-size:clamp(10px,3vw,13px)!important;padding:0 2px!important}

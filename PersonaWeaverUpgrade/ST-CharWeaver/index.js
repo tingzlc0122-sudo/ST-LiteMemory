@@ -5,11 +5,14 @@ const read=id=>String($id(id)?.value??'');
 const identity=()=>JSON.stringify([ctx()?.characterId??null,ctx()?.chatId??null,$id('form_create')?.getAttribute('actiontype'),read('avatar_url_pole'),read('character_name_pole')]);
 let dialog,busy=false,target='profile',origin='',original='',originDescription='',undo=null;
 const el=k=>$id('cw-'+k);
-let pane='personal',drafts=null,lastProfile=null,genAnchor=null;
+let pane='personal',resultPane='personal',drafts=null,lastProfile=null,genAnchor=null;
 const blank=()=>({request:'',result:'',refine:'',undo:null});
-function storePane(){if(target!=='profile'||!drafts)return;const d=drafts[pane];d.request=el('request').value;d.result=el('result').value;if(pane==='personal')d.name=el('outName').value;}
-function renderPane(){if(target!=='profile'||!drafts)return;const d=drafts[pane],npc=pane==='npc';el('personalTab').classList.toggle('cw-active',!npc);el('npcTab').classList.toggle('cw-active',npc);el('personalOptions').hidden=npc;el('npcOptions').hidden=!npc;el('requestLabel').textContent=npc?'补充要求':'个人设定';el('request').placeholder=npc?'例如：父母都是医生……':'描述人物身份、性格、外貌、经历……';el('request').value=d.request;el('result').value=d.result;el('resultBox').hidden=!d.result;el('outNameWrap').hidden=npc;el('apply').hidden=npc;el('outName').value=drafts.personal.name||'';el('beforeBox').hidden=true;cwRefreshFlow();}
-function switchPane(next){if(busy||target!=='profile'||pane===next)return;storePane();pane=next;renderPane();dialog.querySelector('.cw-body').scrollTop=0;requestAnimationFrame(()=>pwActionContrast(dialog,'#cw-gen,#cw-refineBtn'));}
+function storePane(){if(target!=='profile'||!drafts)return;drafts[pane].request=el('request').value;drafts[resultPane].result=el('result').value;if(resultPane==='personal')drafts.personal.name=el('outName').value;}
+function renderSettings(){if(target!=='profile'||!drafts)return;const npc=pane==='npc';el('personalTab').classList.toggle('cw-active',!npc);el('npcTab').classList.toggle('cw-active',npc);el('personalOptions').hidden=npc;el('npcOptions').hidden=!npc;el('requestLabel').textContent=npc?'补充要求':'个人设定';el('request').placeholder=npc?'例如：父母都是医生……':'描述人物身份、性格、外貌、经历……';el('request').value=drafts[pane].request;cwRefreshFlow();}
+function renderResult(){if(target!=='profile'||!drafts)return;const d=drafts[resultPane],npc=resultPane==='npc';for(const [id,active] of [['resultPersonalTab',!npc],['resultNpcTab',npc]]){el(id).classList.toggle('cw-active',active);el(id).setAttribute('aria-pressed',String(active));}el('result').value=d.result;el('resultBox').hidden=!d.result;el('resultEmpty').hidden=Boolean(d.result);el('outNameWrap').hidden=npc;el('apply').hidden=npc;el('outName').value=drafts.personal.name||'';el('beforeBox').hidden=true;cwRefreshFlow();}
+function renderPane(){renderSettings();renderResult();}
+function switchPane(next){if(busy||target!=='profile'||pane===next)return;storePane();pane=next;renderSettings();}
+function switchResultPane(next){if(busy||target!=='profile'||resultPane===next)return;storePane();resultPane=next;renderResult();}
 function countNpc(){el('npcCount').textContent='已选 '+dialog.querySelectorAll('[data-cw-relation]:checked').length+' 项';}
 function chipGroup(title,attr,items){return '<details class="cw-group"><summary>'+title+'</summary><div class="cw-chips">'+items.map(t=>'<label class="cw-chip"><input type="checkbox" '+attr+' value="'+t+'"><span>'+t+'</span></label>').join('')+'</div></details>';}
 function npcRow(title,items){return '<div class="cw-npc-row"><span class="cw-npc-label">'+title+'</span><div class="cw-npc-options">'+items.map(t=>'<label class="cw-chip"><input type="checkbox" data-cw-relation value="'+t+'"><span>'+t+'</span></label>').join('')+'</div></div>';}
@@ -99,7 +102,7 @@ async function generate(mode){
   if(identity()!==origin){status('角色已切换，结果保留在原始响应中，不会写入。');return;}
   if(target==='profile'){
    if(joint||jointRevision){for(const k of ['personal','npc']){if(drafts[k].result!==result[k]){drafts[k].undo=drafts[k].result;drafts[k].result=result[k];}}drafts.personal.name=profileName(result.personal)||read('character_name_pole');el('refine').value='';}
-   else{drafts[pane].undo=prev;drafts[pane].result=result;if(pane==='personal')drafts.personal.name=profileName(result)||read('character_name_pole');}
+   else{drafts[resultPane].undo=prev;drafts[resultPane].result=result;if(resultPane==='personal')drafts.personal.name=profileName(result)||read('character_name_pole');}
    renderPane();requestAnimationFrame(()=>pwActionContrast(dialog,'#cw-gen,#cw-refineBtn'));
   }else{undo=prev;el('result').value=result;el('resultBox').hidden=false;}
   status('生成完成。核对后应用，或继续修改。');
@@ -108,7 +111,7 @@ async function generate(mode){
 function open(kind){
  if(busy)return;
  if(!dialog)mountDialog();
- if(target==='profile'&&drafts){storePane();lastProfile={id:origin,drafts,pane,description:original,sharedRefine:el('refine').value,selected:[...dialog.querySelectorAll('[data-cw-relation]:checked,[data-cw-body]:checked,[data-cw-nsfw]:checked')].map(x=>[x.hasAttribute('data-cw-relation')?'relation':x.hasAttribute('data-cw-body')?'body':'nsfw',x.value])};}
+ if(target==='profile'&&drafts){storePane();lastProfile={id:origin,drafts,pane,resultPane,description:original,sharedRefine:el('refine').value,selected:[...dialog.querySelectorAll('[data-cw-relation]:checked,[data-cw-body]:checked,[data-cw-nsfw]:checked')].map(x=>[x.hasAttribute('data-cw-relation')?'relation':x.hasAttribute('data-cw-body')?'body':'nsfw',x.value])};}
  target=kind;origin=identity();original=read(kind==='profile'?'description_textarea':'firstmessage_textarea');originDescription=read('description_textarea');undo=null;
  el('title').textContent=kind==='profile'?'Char 人设生成器':'Char 开场白生成器';
  el('request').value='';el('refine').value='';el('result').value=original;el('resultBox').hidden=!original;el('raw').value='';el('rawBox').hidden=true;el('extensions').hidden=kind!=='profile';el('outNameWrap').hidden=kind!=='profile';el('outName').value=read('character_name_pole');el('useUser').checked=false;el('useWorld').checked=false;el('worldBox').hidden=true;el('worldName').value='';dialog.querySelectorAll('[data-cw-relation],[data-cw-body],[data-cw-nsfw]').forEach(x=>x.checked=false);
@@ -116,10 +119,10 @@ function open(kind){
  const refineRow=el('refineRow');
  if(kind==='profile'){refineRow.hidden=false;refineRow.append(el('refine'),el('refineBtn'));el('refineBtn').textContent='润色';}else{el('refineLabel').append(el('refine'));el('refineTools').prepend(el('refineBtn'));el('refineBtn').textContent='继续完善';refineRow.hidden=true;}
  const post=el('post'),scroll=el('postScroll'),body=dialog.querySelector('.cw-body');
- if(kind==='profile'){post.hidden=false;genAnchor.after(el('genRow'));el('genRow').after(post);scroll.append(el('status'),el('resultBox'),el('rawBox'));post.append(refineRow);el('refineLabel').hidden=true;}
+ if(kind==='profile'){post.hidden=false;genAnchor.after(el('genRow'));el('genRow').after(post);scroll.append(el('status'),el('resultTabs'),el('resultEmpty'),el('resultBox'),el('rawBox'));post.append(refineRow);el('refineLabel').hidden=true;}
  else{genAnchor.after(el('genRow'));body.append(el('status'),el('resultBox'),el('rawBox'));el('refineLabel').after(refineRow);el('refineLabel').hidden=false;post.hidden=true;}
  el('tabs').hidden=kind!=='profile';el('gen').innerHTML=kind==='profile'?'<i class="fa-solid fa-wand-magic-sparkles"></i> 生成':'一键生成';el('genRow').classList.toggle('cw-joint-gen',kind==='profile');el('apply').hidden=false;el('beforeBox').hidden=true;el('requestLabel').textContent='你的想法';
- if(kind==='profile'){const restore=lastProfile?.id===origin&&lastProfile.description===original;drafts=restore?lastProfile.drafts:{personal:{...blank(),result:original,name:read('character_name_pole')},npc:blank()};pane=restore?lastProfile.pane:'personal';if(restore)el('refine').value=lastProfile.sharedRefine||'';if(restore)for(const [k,v] of lastProfile.selected)for(const input of dialog.querySelectorAll('[data-cw-'+k+']'))if(input.value===v)input.checked=true;renderPane();countNpc();}else{drafts=null;pane='personal';}
+ if(kind==='profile'){const restore=lastProfile?.id===origin&&lastProfile.description===original;drafts=restore?lastProfile.drafts:{personal:{...blank(),result:original,name:read('character_name_pole')},npc:blank()};pane=restore?lastProfile.pane:'personal';resultPane=restore?(lastProfile.resultPane||pane):'personal';if(restore)el('refine').value=lastProfile.sharedRefine||'';if(restore)for(const [k,v] of lastProfile.selected)for(const input of dialog.querySelectorAll('[data-cw-'+k+']'))if(input.value===v)input.checked=true;renderPane();countNpc();}else{drafts=null;pane='personal';resultPane='personal';}
  status(kind==='profile'?'通用模式 · 默认不参考当前User及世界书。':'自动读取当前编辑中的Char，不读取聊天历史。');
  dialog.showModal();
  if(kind==='profile')cwRefreshFlow();
@@ -131,7 +134,8 @@ function mountDialog(){
  const body=dialog.querySelector('.cw-body');dialog.insertBefore(el('tabs')||dialog.querySelector('#cw-tabs'),body);
  genAnchor=document.createComment('cw-greeting-generate-position');dialog.querySelector('#cw-genRow').before(genAnchor);
  const refineRow=document.createElement('div');refineRow.id='cw-refineRow';refineRow.hidden=true;dialog.querySelector('#cw-refineLabel').after(refineRow);
- const post=document.createElement('div');post.id='cw-post';post.hidden=true;const postScroll=document.createElement('div');postScroll.id='cw-postScroll';post.append(postScroll);dialog.append(post);
+ const tabs=document.createElement('div');tabs.id='cw-resultTabs';tabs.className='cw-tabs';tabs.innerHTML='<button type="button" id="cw-resultPersonalTab" class="menu_button">Char · 个人</button><button type="button" id="cw-resultNpcTab" class="menu_button">NPC · 关系人物</button>';const empty=document.createElement('div');empty.id='cw-resultEmpty';empty.textContent='尚无生成结果';
+ const post=document.createElement('div');post.id='cw-post';post.hidden=true;const postScroll=document.createElement('div');postScroll.id='cw-postScroll';postScroll.append(tabs,empty);post.append(postScroll);dialog.append(post);
  document.body.append(dialog);
  dialog.addEventListener('input',e=>{if(e.target.id==='cw-request'||e.target.id==='cw-result')cwRefreshFlow();});
  if(typeof ResizeObserver==='function'){let width=0;const observer=new ResizeObserver(()=>{if(width!==body.clientWidth){width=body.clientWidth;cwRefreshFlow();}});observer.observe(body);}
@@ -141,12 +145,13 @@ function mountDialog(){
  el('close').onclick=()=>{if(!busy)dialog.close();};
  el('useWorld').onchange=()=>{el('worldBox').hidden=!el('useWorld').checked;if(el('useWorld').checked)void listWorlds();};
  el('personalTab').onclick=()=>switchPane('personal');el('npcTab').onclick=()=>switchPane('npc');dialog.addEventListener('change',e=>{if(e.target.matches('[data-cw-relation]'))countNpc();});
+ el('resultPersonalTab').onclick=()=>switchResultPane('personal');el('resultNpcTab').onclick=()=>switchResultPane('npc');
  el('gen').onclick=()=>void generate('create');el('refineBtn').onclick=()=>void generate('refine');
- el('undo').onclick=()=>{if(target==='profile'){storePane();const d=drafts[pane];if(d.undo===null){status('没有上一版本。');return;}d.result=d.undo;d.undo=null;if(pane==='personal')d.name=profileName(d.result)||read('character_name_pole');renderPane();status('已撤销。');return;}if(undo===null){status('没有上一版本。');return;}el('result').value=undo;undo=null;if(target==='profile')el('outName').value=profileName(el('result').value)||read('character_name_pole');status('已撤销。');};
- el('diff').onclick=()=>{el('before').value=target==='profile'?(drafts[pane].undo??(pane==='personal'?original:'')):(undo??original);el('beforeBox').hidden=false;el('beforeBox').open=true;};
+ el('undo').onclick=()=>{if(target==='profile'){storePane();const d=drafts[resultPane];if(d.undo===null){status('没有上一版本。');return;}d.result=d.undo;d.undo=null;if(resultPane==='personal')d.name=profileName(d.result)||read('character_name_pole');renderPane();status('已撤销。');return;}if(undo===null){status('没有上一版本。');return;}el('result').value=undo;undo=null;if(target==='profile')el('outName').value=profileName(el('result').value)||read('character_name_pole');status('已撤销。');};
+ el('diff').onclick=()=>{el('before').value=target==='profile'?(drafts[resultPane].undo??(resultPane==='personal'?original:'')):(undo??original);el('beforeBox').hidden=false;el('beforeBox').open=true;};
  el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('result').value);status('已复制。');}catch{el('result').select();status('请长按复制。');}};
  el('apply').onclick=()=>{
-  if(target==='profile'&&pane==='npc')return;
+  if(target==='profile'&&resultPane==='npc')return;
   if(busy||identity()!==origin){status('当前编辑对象已改变，请重新打开。');return;}
   const field=target==='profile'?'description_textarea':'firstmessage_textarea';const text=el('result').value.trim();if(!text){status('结果为空。');return;}
   if(read(field)!==original||target==='greeting'&&read('description_textarea')!==originDescription){status('原编辑内容已变化；请复制结果后重新打开，避免覆盖。');return;}

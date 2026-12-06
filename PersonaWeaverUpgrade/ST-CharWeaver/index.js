@@ -309,7 +309,7 @@ async function openGreeting(){
  let editor;try{editor=await greetingEditor();}catch(e){globalThis.toastr?.error(e.message);return;}
  if(greetingOverlay)return;
  const root=document.createElement('div');root.id='cwg-overlay';cwShieldDrawerEvents(root);
- root.innerHTML='<div class="cwg-panel" role="dialog" aria-label="Char 开场白生成器" aria-modal="true"><header class="cwg-head"><strong>Char 开场白生成器</strong><button type="button" data-g="close" class="cwg-btn cwg-close" aria-label="关闭">关闭</button></header><div class="cwg-body"><section class="cwg-section"><div class="cwg-label">开场白设定</div><label>选择开场白<select data-g="slot"></select></label><label>关联预设<select data-g="preset"><option value="current">当前酒馆预设</option><option value="none">不引用预设</option></select></label><label>你的想法<textarea data-g="request" rows="4" placeholder="描述开场情境、关系、视角、文风或其他要求……"></textarea></label><details><summary>参考资料（选填）</summary><label class="cwg-check"><input type="checkbox" data-g="user">参考当前 User</label><label class="cwg-check"><input type="checkbox" data-g="world">参考指定世界书</label><input data-g="worldName" list="cwg-worlds" placeholder="输入世界书名称" hidden><datalist id="cwg-worlds"></datalist><label class="cwg-check"><input type="checkbox" data-g="greetingRef">参考指定开场白</label><select data-g="greetingRefSlot" aria-label="选择参考开场白" hidden></select></details></section><button type="button" data-g="gen" class="cwg-btn cwg-main"><i class="fa-solid fa-wand-magic-sparkles"></i> 生成</button><section class="cwg-section"><div class="cwg-label" data-g="resultTitle">生成结果</div><textarea data-g="result" placeholder="生成结果将在这里显示，可直接修改。"></textarea><div class="cwg-refine"><textarea data-g="refine" rows="2" placeholder="输入润色意见……"></textarea><button type="button" class="cwg-btn cwg-main" data-g="polish">润色</button></div><div class="cwg-actions"><button type="button" class="cwg-btn" data-g="undo">撤销</button><button type="button" class="cwg-btn" data-g="copy">复制</button><button type="button" class="cwg-btn cwg-main" data-g="save">保存开场白</button><button type="button" class="cwg-btn cwg-main" data-g="prev">上一个</button><button type="button" class="cwg-btn cwg-main" data-g="next">下一个</button></div><p data-g="status" aria-live="polite"></p></section></div></div>';
+ root.innerHTML='<div class="cwg-panel" role="dialog" aria-label="Char 开场白生成器" aria-modal="true"><header class="cwg-head"><strong>Char 开场白生成器</strong><button type="button" data-g="close" class="cwg-btn cwg-close" aria-label="关闭">关闭</button></header><div class="cwg-body"><section class="cwg-section"><div class="cwg-label">开场白设定</div><label>选择开场白<select data-g="slot"></select></label><label>关联预设<select data-g="preset"><option value="current">当前酒馆预设</option><option value="none">不引用预设</option></select></label><label>你的想法<textarea data-g="request" rows="4" placeholder="描述开场情境、关系、视角、文风或其他要求……"></textarea></label><details><summary>参考资料（选填）</summary><label class="cwg-check"><input type="checkbox" data-g="user">参考当前 User</label><label class="cwg-check"><input type="checkbox" data-g="world">参考指定世界书</label><input data-g="worldName" list="cwg-worlds" placeholder="输入世界书名称" hidden><datalist id="cwg-worlds"></datalist><label class="cwg-check"><input type="checkbox" data-g="greetingRef">参考指定开场白</label><select data-g="greetingRefSlot" aria-label="选择参考开场白" hidden></select></details></section><button type="button" data-g="gen" class="cwg-btn cwg-main"><i class="fa-solid fa-wand-magic-sparkles"></i> 生成</button><section class="cwg-section"><div class="cwg-label" data-g="resultTitle">生成结果</div><textarea data-g="result" placeholder="生成结果将在这里显示，可直接修改。"></textarea><div class="cwg-refine"><textarea data-g="refine" rows="2" placeholder="输入润色意见……"></textarea><button type="button" class="cwg-btn cwg-main" data-g="polish">润色</button></div><div class="cwg-actions"><button type="button" class="cwg-btn" data-g="undo">撤销</button><button type="button" class="cwg-btn" data-g="copy">复制</button><button type="button" class="cwg-btn cwg-main" data-g="save">保存开场白</button><button type="button" class="cwg-btn cwg-main" data-g="next">下一个</button></div><p data-g="status" aria-live="polite"></p></section></div></div>';
  greetingOverlay=root;const releaseViewport=mountGreetingOverlay(root);
  const q=k=>root.querySelector('[data-g="'+k+'"]'), note=s=>q('status').textContent=s;
  let slots=greetingSlots(editor),index=greetingNext(slots),running=false;
@@ -328,7 +328,6 @@ async function openGreeting(){
   const d=work.get(index);q('request').value=d?.request??'';q('result').value=d?.result??slots[index]??'';q('refine').value=d?.refine??'';
   q('resultTitle').textContent='开场白 '+(index+1)+' · 生成结果';
   drawGreetingReference(d);
-  q('prev').disabled=index===0;
   q('result').scrollTop=0;
  }
  function drawGreetingReference(d){
@@ -338,7 +337,7 @@ async function openGreeting(){
   q('greetingRef').checked=Boolean(d?.greetingRef);select.hidden=!q('greetingRef').checked;
   select.value=[...select.options].some(o=>o.value===String(d?.greetingRefSlot??''))?String(d?.greetingRefSlot??''):'';
  }
- function setRunning(v){running=v;root.querySelectorAll('button,select,input,textarea').forEach(n=>n.disabled=v);if(!v)q('prev').disabled=index===0;}
+ function setRunning(v){running=v;root.querySelectorAll('button,select,input,textarea').forEach(n=>n.disabled=v);}
  const flush=()=>{if(root.isConnected)remember();};
  const onHidden=()=>{if(document.hidden)flush();};window.addEventListener('pagehide',flush);document.addEventListener('visibilitychange',onHidden);
  function close(){if(running)return;remember();releaseViewport();root.remove();greetingOverlay=null;document.removeEventListener('keydown',escape);window.removeEventListener('pagehide',flush);document.removeEventListener('visibilitychange',onHidden);}
@@ -346,7 +345,33 @@ async function openGreeting(){
  document.addEventListener('keydown',escape);
  q('close').onclick=close;
  q('slot').onchange=()=>{const next=Number(q('slot').value);remember();index=next;draw();cache();note('');};
- q('prev').onclick=()=>{if(running||index===0)return;remember();index-=1;draw();cache();note('');};
+ function previousGreeting(){if(running||index===0)return;remember();index-=1;draw();cache();note('');}
+ // Only a deliberate rightward horizontal gesture navigates. Preserve vertical scrolling
+ // and native gestures on editable controls.
+ const swipeSurface=root.querySelector('.cwg-panel');
+ let gesture=null;
+ function isRightSwipe(dx,dy,elapsed){return dx>=65&&dx>=Math.abs(dy)*1.6&&elapsed<=1000;}
+ swipeSurface.addEventListener('touchstart',e=>{
+  gesture=null;
+  if(running||e.touches.length!==1||e.target.closest('textarea,input,select,button,[contenteditable],summary,label'))return;
+  const t=e.touches[0];
+  gesture={id:t.identifier,x:t.clientX,y:t.clientY,time:Date.now()};
+ },{passive:true});
+ swipeSurface.addEventListener('touchmove',e=>{
+  if(!gesture)return;
+  if(e.touches.length!==1){gesture=null;return;}
+  const t=e.touches[0],dx=t.clientX-gesture.x,dy=t.clientY-gesture.y;
+  if(Math.abs(dy)>14&&Math.abs(dy)>Math.abs(dx)*1.1)gesture=null;
+ },{passive:true});
+ swipeSurface.addEventListener('touchcancel',()=>{gesture=null;},{passive:true});
+ swipeSurface.addEventListener('touchend',e=>{
+  const start=gesture;gesture=null;
+  if(!start||running||index===0||e.touches.length)return;
+  const t=Array.from(e.changedTouches).find(x=>x.identifier===start.id);
+  if(!t||!isRightSwipe(t.clientX-start.x,t.clientY-start.y,Date.now()-start.time))return;
+  if(e.cancelable)e.preventDefault();
+  previousGreeting();
+ },{passive:false});
  q('next').onclick=()=>{if(running)return;if(index>=slots.length){note('当前是最后一条未保存的开场白，请先保存再进入下一条。');return;}remember();index+=1;draw();cache();note('');};
  q('greetingRef').onchange=()=>{q('greetingRefSlot').hidden=!q('greetingRef').checked;remember();};
  q('greetingRefSlot').onchange=remember;

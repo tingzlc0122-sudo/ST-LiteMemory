@@ -1,18 +1,11 @@
-# 人设工坊 Persona Studio v0.1.0
+# 人设工坊 Persona Studio v0.2.0
 
-基础版：独立生成 Char 角色卡或 User 人设。默认不读取当前 Char、当前 User、聊天记录或世界书。可分别开启当前 Char、当前 User、指定世界书参考。只参考选中的资料，不自动保存或绑定 Persona、角色卡、世界书。复用酒馆当前 API，不保存密钥，不切换正文模型。
+简化版：选择 Char / User，输入自然语言需求，一键生成完整中文 YAML 人设。无需勾选大量栏目，由模型按题材和人物需要组织结构。支持直接编辑、继续完善、撤销上一版和粘贴已有设定润色。支持复制、TXT 导出及 Char Card V2 JSON 导出（人设写入 description，其他卡片字段可手动填写）。
 
-- 自由/定向生成：不填写要求即可随机生成；填写姓名、题材、锁定要求即可定向生成。
-- 选择栏目、目标篇幅；Char 可选场景、开场白、对话示例。
-- 结果可编辑、复制、导出 TXT；Char 支持 Character Card V2 JSON 手动导入。
-- 世界书基础版支持单本、已启用条目；超过 40000 字拒绝请求，不静默截断。尚无逐条选择器、PNG、内嵌世界书、自动绑定、独立模型列表或高级生成模板。
-- 使用酒馆 generateRaw；本插件不传入聊天历史，但宿主及其他扩展可能存在全局请求修改钩子。模型输出内容仍须核对。
-- 模型返回错误格式时保留原始响应，避免悄悄覆盖已有结果。不自动重复调用。
-- 初版未在手机酒馆实际联调。
+默认不读取当前角色、当前 User、世界书或聊天历史。可在折叠的参考资料区单独开启前三项；参考不等于自动绑定，不自动覆盖已有角色。世界书支持单本，超过40000字拒绝请求，不静默截断。使用酒馆当前 generateRaw API；其他扩展的全局请求钩子可能影响实际请求。模型返回的 YAML 尚未进行完整语法校验，结果需确认。不会自动重试。编辑和撤销状态在当前页面内存中，请在刷新前复制或导出。
 
-## 安装
-本目录位于 ST-LiteMemory 的 persona-generator 分支，主分支保持原总结插件不变。只将 ST-PersonaStudio 整个目录复制到 SillyTavern/data/<用户>/extensions/ 或 public/scripts/extensions/third-party/ 后刷新。不要把此分支直接覆盖已有 LiteMemory。需要直接 Git URL 安装且与 LiteMemory 并存时，应建立独立仓库，将本目录内文件放到仓库根目录。
+安装：本目录位于 ST-LiteMemory 的 persona-generator 分支。只将 ST-PersonaStudio 目录复制到酒馆扩展目录，不能将整条分支安装覆盖 LiteMemory。独立 Git 安装需新仓库及根目录发布。
 
-## 参考
-架构调研参考 https://github.com/puppyyoho/gaga-persona-generator (v0.10.11，CC BY-NC-SA 4.0)。本基础版采用独立编写的实现，未复制其代码、素材或提示词。
-宿主接口 https://docs.sillytavern.app/for-contributors/writing-extensions/
+架构参考公开项目 https://github.com/puppyyoho/gaga-persona-generator 。参考用户提供的 Persona Weaver 备份中所体现的自适应栏目和增量完善思路；此处使用独立编写提示词及代码，不包含该备份、历史人设或其原始提示词。
+
+测试：node test.mjs。手机实机、API、输出质量及导入尚未验证。

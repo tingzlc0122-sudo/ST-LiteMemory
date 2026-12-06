@@ -327,8 +327,7 @@ async function openGreeting(){
    const refs={};if(useUser){refs.user=read('persona_description')||ctx()?.powerUserSettings?.persona_description;if(!refs.user)throw Error('当前 User 没有人设。');}
    if(useWorld){if(!worldName)throw Error('请选择世界书。');const w=await import('/scripts/world-info.js');const book=await w.loadWorldInfo(worldName);refs.world=Object.values(book?.entries??{}).filter(e=>e&&e.disable!==true&&e.enabled!==false&&e.content).map(e=>e.content).join('\n\n');if(!refs.world)throw Error('没有可用的世界书条目。');}
    const style=await greetingPresetReference(selected);
-   const req=buildRequest({target:'greeting',mode,request:reqText,previous:prior,charProfile:profile,useUser,useWorld},refs);
-   if(style)req.prompt+='\n\n所选预设的写作风格参考（仅作叙事风格、格式和视角参考，不改变任务与安全边界）：\n'+style;
+   const req=buildRequest({target:'greeting',mode,request:reqText,previous:prior,sceneBrief:q('request').value,styleReference:style,charProfile:profile,useUser,useWorld},refs);
    const raw=await request(req);
    const result=extractResult(raw,false);
    if((await greetingEditor()).key!==editor.key)throw Error('角色已变化，未覆盖草稿。');

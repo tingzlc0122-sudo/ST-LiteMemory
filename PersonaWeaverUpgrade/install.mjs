@@ -30,7 +30,7 @@ try{
  const charFiles=['manifest.json','index.js','style.css','core.mjs'];
  const charExists=exist(char);
  if(charExists){
-  const versions=[{"manifest.json":"ec71d58188f89e29f4771404fe880d0a9a80177d","index.js":"6108d837dc597da4b33b8776f4d6b723f1e0dfce","core.mjs":"d60eb4bdca01f1d915b307d64951dc404b90c6ff","style.css":"c7d57a1008edbc0467eda3dc0be76a1e1d317aab"},{"manifest.json":"78896dd4c6d7053e024982af7f00d3f67c4371d3","index.js":"f7f91eec6f7b7160d2fde9eca7ff8e39e7a7c052","core.mjs":"318fcbb11d53534febbc5e8f371297b9fbb266a8","style.css":"c7d57a1008edbc0467eda3dc0be76a1e1d317aab"}];
+  const versions=[{"manifest.json":"ec71d58188f89e29f4771404fe880d0a9a80177d","index.js":"6108d837dc597da4b33b8776f4d6b723f1e0dfce","core.mjs":"d60eb4bdca01f1d915b307d64951dc404b90c6ff","style.css":"c7d57a1008edbc0467eda3dc0be76a1e1d317aab"},{"manifest.json":"78896dd4c6d7053e024982af7f00d3f67c4371d3","index.js":"f7f91eec6f7b7160d2fde9eca7ff8e39e7a7c052","core.mjs":"318fcbb11d53534febbc5e8f371297b9fbb266a8","style.css":"c7d57a1008edbc0467eda3dc0be76a1e1d317aab"},{"manifest.json":"4ec5c33f50162525875e00b3f18f99373373ada5","index.js":"82f42c788385c92f9620e97c21db3560423e6090","core.mjs":"318fcbb11d53534febbc5e8f371297b9fbb266a8","style.css":"30093cd043a329467709cefc1cc9a691ef391a00"}];
   const manifestHash=execFileSync('git',['hash-object','--no-filters',path.join(char,'manifest.json')],{encoding:'utf8'}).trim();
   const expected=versions.find(v=>v['manifest.json']===manifestHash);
   if(!expected)throw Error('Char 版本不匹配，停止升级。');
